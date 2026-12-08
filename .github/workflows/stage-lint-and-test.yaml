@@ -1,0 +1,24 @@
+---
+on: workflow_call
+
+jobs:
+  lint_and_test:
+    runs-on: runs-on=${{ github.run_id }}/runner=medium
+    timeout-minutes: 20
+    env:
+      STAGE: test
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-docker-compose
+
+      - run: make lint-dockerfiles
+      - run: make start
+      - run: mkdir -m 777 coverage
+      - run: make test
+      - run: make lint-js
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: coverage
+          path: coverage/coverage-summary.json
+          retention-days: 7

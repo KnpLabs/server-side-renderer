@@ -3,7 +3,7 @@ Server-side-renderer
 
 | Branch    | Status | Release | Licence |
 | --------- | ------ | ------- | ------- |
-| `master`  | [![CircleCI](https://dl.circleci.com/status-badge/img/gh/KnpLabs/server-side-renderer/tree/master.svg?style=svg)](https://dl.circleci.com/status-badge/redirect/gh/KnpLabs/server-side-renderer/tree/master) | ![GitHub release (latest by date)](https://img.shields.io/github/v/release/knplabs/server-side-renderer) | ![GitHub](https://img.shields.io/github/license/knplabs/server-side-renderer)
+| `master`  | [![Push](https://github.com/KnpLabs/server-side-renderer/actions/workflows/on-push.yaml/badge.svg?branch=master)](https://github.com/KnpLabs/server-side-renderer/actions/workflows/on-push.yaml?query=branch%3Amaster) | ![GitHub release (latest by date)](https://img.shields.io/github/v/release/knplabs/server-side-renderer) | ![GitHub](https://img.shields.io/github/license/knplabs/server-side-renderer)
 
 ## Description
 
