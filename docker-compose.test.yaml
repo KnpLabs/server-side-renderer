@@ -53,7 +53,7 @@ services:
       - ./package-lock.json:/app/package-lock.json:ro
       - ./babel.config.cjs:/app/babel.config.cjs:ro
       - ./jest.config.js:/app/jest.config.js:ro
-      - ./.eslintrc.json:/app/.eslintrc.json:ro
+      - ./eslint.config.mjs:/app/eslint.config.mjs:ro
       - ./coverage:/app/coverage
     profiles:
       - test
