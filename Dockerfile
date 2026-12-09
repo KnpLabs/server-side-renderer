@@ -1,9 +1,10 @@
 FROM node:26.14.0-slim as dev
 
 # Install fonts to support major charsets (Chinese, Japanese, Arabic, Hebrew, Thai and a few others),
-# and unzip for Puppeteer to extract Chrome
+# unzip for Puppeteer to extract Chrome, and dumb-init as PID 1
 RUN apt-get update \
     && apt-get install -y \
+      dumb-init=1.2.5-3 \
       procps=2:4.0.4-9 \
       fonts-ipafont-gothic=00303-23 \
       fonts-wqy-zenhei=0.9.45-8 \
@@ -13,9 +14,6 @@ RUN apt-get update \
       unzip=6.0-29+deb13u1 \
       --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
-
-ADD https://github.com/Yelp/dumb-init/releases/download/v1.2.1/dumb-init_1.2.1_amd64 /usr/local/bin/dumb-init
-RUN chmod +x /usr/local/bin/dumb-init
 
 WORKDIR /app
 
