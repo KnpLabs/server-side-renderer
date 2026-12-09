@@ -17,6 +17,14 @@ updates:
     schedule:
       interval: daily
       time: '00:00'
+  - package-ecosystem: docker-compose
+    directory: .
+    labels:
+      - dependencies
+      - docker
+    schedule:
+      interval: daily
+      time: '00:00'
   - package-ecosystem: github-actions
     directories:
       - /

@@ -29,10 +29,10 @@ services:
       - ./fixtures/scripts/postRender.js:/app/scripts/postRender.js:ro
 
   redis:
-    image: redis:6.2.2-buster
+    image: redis:8.12.2
 
   nginx:
-    image: nginx:1.20.0
+    image: nginx:1.31.10
     volumes:
       - ./fixtures/nginx/html:/usr/share/nginx/html:ro
       - ./fixtures/nginx/templates:/etc/nginx/templates:ro
