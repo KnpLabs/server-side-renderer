@@ -17,10 +17,6 @@ updates:
     schedule:
       interval: daily
       time: '00:00'
-    ignore:
-      # Stay on Node LTS releases (even majors): odd majors are never LTS.
-      - dependency-name: "node"
-        versions: ["27.x", "29.x", "31.x", "33.x"]
   - package-ecosystem: github-actions
     directories:
       - /
