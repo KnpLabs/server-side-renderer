@@ -30,5 +30,12 @@
     "test": "jest --watchAll",
     "test-ci": "jest --ci --coverage --coverageReporters=json-summary --coverageReporters=text-summary",
     "lint": "eslint \"./src\""
+  },
+  "allowScripts": {
+    "puppeteer": true,
+    "msgpackr-extract": true,
+    "@parcel/watcher": true,
+    "unrs-resolver": true,
+    "core-js": false
   }
 }
