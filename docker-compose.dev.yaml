@@ -31,7 +31,7 @@ services:
     depends_on:
       - manager
       - nginx
-    command: yarn test
+    command: npm test
     volumes:
       - ./:/app
     profiles:
