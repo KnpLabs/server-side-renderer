@@ -16,9 +16,12 @@
     "@babel/core": "^8.1.5",
     "@babel/node": "^8.1.5",
     "@babel/preset-env": "^8.1.5",
+    "@eslint/js": "^10.0.1",
+    "@stylistic/eslint-plugin": "^6.1.0",
     "babel-jest": "^30.5.2",
-    "eslint": "^8.57.1",
+    "eslint": "^10.16.0",
     "eslint-plugin-jest": "^29.17.2",
+    "globals": "^17.15.0",
     "jest": "^30.5.2",
     "node-fetch": "^2",
     "nodemon": "^3.1.14"
