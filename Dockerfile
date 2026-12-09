@@ -1,4 +1,4 @@
-FROM node:26.14.0-slim as dev
+FROM node:26.14.0-slim AS base
 
 # Install fonts to support major charsets (Chinese, Japanese, Arabic, Hebrew, Thai and a few others),
 # unzip for Puppeteer to extract Chrome, and dumb-init as PID 1
@@ -16,40 +16,61 @@ RUN apt-get update \
 
 WORKDIR /app
 
-COPY --chown=1000:1000 src/ src/
-COPY --chown=1000:1000 scripts/ scripts/
 COPY --chown=1000:1000 package.json package.json
 COPY --chown=1000:1000 package-lock.json package-lock.json
-COPY --chown=1000:1000 babel.config.cjs babel.config.cjs
 
-# Chrome for Testing, at the version this Puppeteer release targets, so
-# Dependabot bumps of puppeteer update Chrome too. Puppeteer's postinstall
-# download is skipped so Chrome is installed once, here, along with the system
-# libraries it lists in its deb.deps (--install-deps).
+# Production dependencies, and Chrome for Testing at the version this Puppeteer
+# release targets, so Dependabot bumps of puppeteer update Chrome too.
+# Puppeteer's postinstall download is skipped so Chrome is installed once,
+# here, along with the system libraries it lists in its deb.deps
+# (--install-deps).
 ENV PUPPETEER_CACHE_DIR=/opt/puppeteer \
     PUPPETEER_CHROME_HEADLESS_SHELL_SKIP_DOWNLOAD=true
-RUN PUPPETEER_SKIP_DOWNLOAD=true npm ci \
+RUN PUPPETEER_SKIP_DOWNLOAD=true npm ci --omit=dev \
     && npm cache clean --force \
     && apt-get update \
     && npx puppeteer browsers install chrome --install-deps \
     && rm -rf /var/lib/apt/lists/* \
     && chown -R 1000:1000 /opt/puppeteer
 
+ENTRYPOINT ["dumb-init", "--"]
+
+################################################################################
+
+FROM base AS dev
+
+RUN PUPPETEER_SKIP_DOWNLOAD=true npm ci \
+    && npm cache clean --force
+
+COPY --chown=1000:1000 src/ src/
+COPY --chown=1000:1000 scripts/ scripts/
+COPY --chown=1000:1000 babel.config.cjs babel.config.cjs
+
 USER 1000
 
-ENTRYPOINT ["dumb-init", "--"]
 CMD ["npm", "run", "start-dev"]
 
 ################################################################################
 
-FROM dev as prod
+FROM dev AS build
 
 USER 0
 
 ENV BABEL_ENV=production
-ENV NODE_ENV=production
 
 RUN npm run build
+
+USER 1000
+
+################################################################################
+
+# Starts from base so the image only ships production dependencies.
+FROM base AS prod
+
+ENV NODE_ENV=production
+
+COPY --chown=1000:1000 scripts/ scripts/
+COPY --from=build --chown=1000:1000 /app/build/ build/
 
 USER 1000
 
