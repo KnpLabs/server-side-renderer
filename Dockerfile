@@ -9,7 +9,6 @@ RUN apt-get update \
       fonts-ipafont-gothic=00303-23 \
       fonts-wqy-zenhei=0.9.45-8 \
       fonts-thai-tlwg=1:0.7.3-1 \
-      fonts-kacst-one=5.0+svn11846-10 \
       fonts-freefont-ttf=20211204+svn4273-2 \
       unzip=6.0-29+deb13u1 \
       --no-install-recommends \
