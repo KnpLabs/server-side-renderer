@@ -10,7 +10,6 @@ RUN apt-get update \
       fonts-thai-tlwg=1:0.7.3-1 \
       fonts-kacst=2.01+mry-15 \
       fonts-freefont-ttf=20120503-10 \
-      libxss1=1:1.2.3-1 \
       unzip=6.0-28+deb12u1 \
       --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
@@ -26,12 +25,13 @@ COPY --chown=1000:1000 package.json package.json
 COPY --chown=1000:1000 yarn.lock yarn.lock
 COPY --chown=1000:1000 babel.config.cjs babel.config.cjs
 
-# yarn install downloads Chrome for Testing at the version Puppeteer is released
-# for, so Dependabot bumps of puppeteer update Chrome too. --install-deps adds
-# the system libraries Chrome needs.
+# Chrome for Testing, at the version this Puppeteer release targets, so
+# Dependabot bumps of puppeteer update Chrome too. Puppeteer's postinstall
+# download is skipped so Chrome is installed once, here, along with the system
+# libraries it lists in its deb.deps (--install-deps).
 ENV PUPPETEER_CACHE_DIR=/opt/puppeteer \
     PUPPETEER_CHROME_HEADLESS_SHELL_SKIP_DOWNLOAD=true
-RUN yarn install \
+RUN PUPPETEER_SKIP_DOWNLOAD=true yarn install \
     && yarn cache clean \
     && apt-get update \
     && npx puppeteer browsers install chrome --install-deps \
