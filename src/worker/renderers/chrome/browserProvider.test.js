@@ -1,8 +1,8 @@
 import getBrowserProvider from './browserProvider'
-import { launch } from 'puppeteer-core'
+import { launch } from 'puppeteer'
 import treekill from 'tree-kill'
 
-jest.mock('puppeteer-core', () => ({
+jest.mock('puppeteer', () => ({
   launch: jest.fn(() => Promise.resolve({
     removeAllListeners: jest.fn(),
     close: jest.fn(),
@@ -61,7 +61,6 @@ describe('worker :: renderer :: browserProvider', () => {
         '--use-gl=disabled',
       ],
       'defaultViewport': null,
-      'executablePath': '/usr/bin/google-chrome-stable',
     })
   })
 
@@ -103,7 +102,6 @@ describe('worker :: renderer :: browserProvider', () => {
         '--use-gl=disabled',
       ],
       'defaultViewport': null,
-      'executablePath': '/usr/bin/google-chrome-stable',
     })
   })
 

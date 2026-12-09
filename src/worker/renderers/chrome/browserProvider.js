@@ -1,4 +1,4 @@
-import puppeteer from 'puppeteer-core'
+import puppeteer from 'puppeteer'
 import treekill from 'tree-kill'
 
 /**
@@ -54,7 +54,6 @@ export default (configuration, logger) => ({
         // See https://github.com/GoogleChrome/puppeteer/blob/master/docs/api.md#puppeteerlaunchoptions for available options
         // See https://peter.sh/experiments/chromium-command-line-switches for available args
         args: configuration.worker.renderer.chrome.options,
-        executablePath: '/usr/bin/google-chrome-stable',
         defaultViewport: null,
       })
     }
