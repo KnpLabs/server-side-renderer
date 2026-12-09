@@ -23,3 +23,12 @@ updates:
       # non-stable releases.
       - dependency-name: "node"
         versions: ["15.x", "16.x"]
+  - package-ecosystem: github-actions
+    directories:
+      - /
+      - /.github/actions/*
+    labels:
+      - dependencies
+    schedule:
+      interval: daily
+      time: '00:00'

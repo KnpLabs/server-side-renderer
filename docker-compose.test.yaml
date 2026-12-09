@@ -54,5 +54,6 @@ services:
       - ./babel.config.cjs:/app/babel.config.cjs:ro
       - ./jest.config.js:/app/jest.config.js:ro
       - ./.eslintrc.json:/app/.eslintrc.json:ro
+      - ./coverage:/app/coverage
     profiles:
       - test
