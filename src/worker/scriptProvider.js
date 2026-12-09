@@ -1,11 +1,11 @@
-import { __, includes, pipe } from 'ramda'
+import { __, includes, isNil, pipe } from 'ramda'
 import fs from 'fs'
 import path from 'path'
 import vm from 'vm'
 
 /**
  * @type ScriptProvider = {
- *     get :: String -> Function,
+ *     get :: String -> Function|null,
  * }
  */
 
@@ -18,29 +18,38 @@ const isScriptKeyValid = includes(__, VALID_SCRIPT_KEYS)
 // resolveScriptPath :: String -> String
 const resolveScriptPath = key => path.join(process.cwd(), `scripts/${key}.js`)
 
-// resolveScriptContent :: String -> String
-const resolveScriptContent = pipe(
-  resolveScriptPath,
-  scriptPath => fs.readFileSync(scriptPath, { encoding: 'utf8', flag: 'r' }),
-)
-
-// resolveScript :: String -> Function
-const resolveScript = pipe(
-  resolveScriptContent,
-  scriptContent => {
-    const script = new vm.Script(scriptContent)
-
-    const context = { script: null }
-    vm.createContext(context)
-
-    script.runInContext(context)
-
-    if (typeof context.script !== 'function') {
-      throw new Error(`The script provided doesn't set the script variable as a valid function.`)
+// readScriptContent :: String -> String|null
+const readScriptContent = scriptPath => {
+  try {
+    return fs.readFileSync(scriptPath, { encoding: 'utf8', flag: 'r' })
+  } catch (error) {
+    if (error.code === 'ENOENT') {
+      return null
     }
 
-    return context.script
-  },
+    throw error
+  }
+}
+
+// evaluateScript :: String -> Function
+const evaluateScript = scriptContent => {
+  const context = vm.createContext({ script: null })
+
+  new vm.Script(scriptContent).runInContext(context)
+
+  if (typeof context.script !== 'function') {
+    throw new Error(`The script provided doesn't set the script variable as a valid function.`)
+  }
+
+  return context.script
+}
+
+// resolveScript :: String -> Function|null
+// A missing script, the default, means there is no post render step.
+const resolveScript = pipe(
+  resolveScriptPath,
+  readScriptContent,
+  scriptContent => isNil(scriptContent) ? null : evaluateScript(scriptContent),
 )
 
 // createScriptProvider :: () -> ScriptProvider

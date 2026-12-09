@@ -56,7 +56,11 @@ const renderPageContent = async (configuration, logger, scriptProvider, browserI
     timeout: configuration.worker.renderer.timeout,
   })
 
-  await page.evaluate(scriptProvider.get(POST_RENDER_SCRIPT_KEY))
+  const postRenderScript = scriptProvider.get(POST_RENDER_SCRIPT_KEY)
+
+  if (postRenderScript) {
+    await page.evaluate(postRenderScript)
+  }
 
   return await page.content()
 }
