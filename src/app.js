@@ -17,9 +17,11 @@ export default (configuration, logger, queue) => call(pipe(
       () => () => {}, // Empty graceful shutdown function
     ),
   ]),
+  // The manager goes first: it removes its pending jobs from the queue, which
+  // the worker closes.
   ([ shutdownManager, shutdownWorker ]) => async () => {
-    await shutdownWorker()
     await shutdownManager()
+    await shutdownWorker()
   },
   shutdownFunction => setupProcessHandlers(logger, shutdownFunction),
 ))

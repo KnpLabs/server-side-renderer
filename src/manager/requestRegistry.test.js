@@ -22,6 +22,32 @@ describe('manager :: requestRegistry', () => {
     expect(requestId).toMatch(/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i)
   })
 
+  it(`gets a registered request with the time it was queued at`, () => {
+    jest.spyOn(global.Date, 'now').mockImplementationOnce(() => 1622728800000)
+
+    const req = { query: { url: 'http://nginx/static.html' } }
+    const res = {}
+    const next = () => {}
+
+    const requestRegistry = createRequestRegistry()
+    const requestId = requestRegistry.add(req, res, next)
+
+    expect(requestRegistry.get(requestId)).toEqual({ req, res, next, queuedAt: 1622728800000 })
+    expect(requestRegistry.get('non-existent-id')).toBeUndefined()
+  })
+
+  it(`lists the ids of the pending requests`, () => {
+    const requestRegistry = createRequestRegistry()
+    const firstId = requestRegistry.add({}, { status: () => ({ end: () => {} }) }, {})
+    const secondId = requestRegistry.add({}, {}, {})
+
+    expect(requestRegistry.ids()).toEqual([firstId, secondId])
+
+    requestRegistry.fail(firstId)
+
+    expect(requestRegistry.ids()).toEqual([secondId])
+  })
+
   it(`completes an existing request with default status`, () => {
     const resFnCalls = {
       status: [],

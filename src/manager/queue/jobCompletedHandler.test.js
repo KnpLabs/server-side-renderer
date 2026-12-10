@@ -1,36 +1,28 @@
 import jobCompletedHandler from './jobCompletedHandler'
 
 describe('manager :: queue :: jobCompletedHandler', () => {
-  it(`completes a job`, async () => {
+  it(`completes a job`, () => {
     const loggerMock = {
-      info: () => {},
-    }
-
-    const jobMock = {
-      data: {
-        queuedAt: Date.now() - 1000,
-      },
-      remove: jest.fn(),
-    }
-
-    const queueMock = {
-      getJob: jest.fn(() => Promise.resolve(jobMock)),
+      info: jest.fn(),
     }
 
     const requestRegistryMock = {
       has: jest.fn(() => true),
+      get: jest.fn(() => ({
+        req: { query: { url: 'http://nginx/static.html' } },
+        queuedAt: Date.now() - 1000,
+      })),
       complete: jest.fn(),
     }
 
-    await jobCompletedHandler(loggerMock, queueMock, requestRegistryMock)('job-id', '"job-result"')
+    jobCompletedHandler(loggerMock, requestRegistryMock)('job-id', '"job-result"')
 
     expect(requestRegistryMock.has).toHaveBeenCalledTimes(1)
     expect(requestRegistryMock.has).toHaveBeenCalledWith('job-id')
     expect(requestRegistryMock.complete).toHaveBeenCalledTimes(1)
     expect(requestRegistryMock.complete).toHaveBeenCalledWith('job-id', 'job-result')
-    expect(queueMock.getJob).toHaveBeenCalledTimes(1)
-    expect(queueMock.getJob).toHaveBeenCalledWith('job-id')
-    expect(jobMock.remove).toHaveBeenCalledTimes(1)
+    expect(loggerMock.info).toHaveBeenCalledTimes(1)
+    expect(loggerMock.info).toHaveBeenCalledWith(expect.stringMatching(/^job-id http:\/\/nginx\/static\.html 200 \d+(\.\d+)?$/))
   })
 
   it(`skips a job completion if it's not present in the request queue`, () => {
@@ -39,7 +31,7 @@ describe('manager :: queue :: jobCompletedHandler', () => {
       complete: jest.fn(),
     }
 
-    jobCompletedHandler({}, {}, requestRegistryMock)('job-id', 'job-result')
+    jobCompletedHandler({}, requestRegistryMock)('job-id', 'job-result')
 
     expect(requestRegistryMock.has).toHaveBeenCalledTimes(1)
     expect(requestRegistryMock.has).toHaveBeenCalledWith('job-id')

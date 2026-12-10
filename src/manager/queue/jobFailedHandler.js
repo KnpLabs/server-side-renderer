@@ -1,5 +1,5 @@
-import { T, always, cond, juxt, test, when } from 'ramda'
-import { resolveJobDuration } from './utils'
+import { T, always, cond, test } from 'ramda'
+import { resolveDuration } from './utils'
 
 // resolveStatusCodeFromError :: String -> Integer
 const resolveStatusCodeFromError = cond([
@@ -8,20 +8,18 @@ const resolveStatusCodeFromError = cond([
   [T, always(500)],
 ])
 
-// jobFailedHandler :: (Logger, Queue, RequestRegistry) -> Function
-export default (logger, queue, requestRegistry) => (jobId, error) => when(
-  jobId => requestRegistry.has(jobId),
-  juxt([
-    jobId => requestRegistry.fail(
-      jobId,
-      resolveStatusCodeFromError(error),
-    ),
-    async jobId => {
-      const job = await queue.getJob(jobId)
+// jobFailedHandler :: (Logger, RequestRegistry) -> Function
+// The job itself is already gone from Redis (see DEFAULT_JOB_OPTIONS), so
+// everything comes from the event and the request registry.
+export default (logger, requestRegistry) => (jobId, error) => {
+  if (!requestRegistry.has(jobId)) {
+    return
+  }
 
-      logger.error(`${jobId} ${job.data.url} ${resolveStatusCodeFromError(error)} ${resolveJobDuration(job)} ${error}`)
+  const { req, queuedAt } = requestRegistry.get(jobId)
+  const status = resolveStatusCodeFromError(error)
 
-      job.remove()
-    },
-  ]),
-)(jobId)
+  requestRegistry.fail(jobId, status)
+
+  logger.error(`${jobId} ${req.query.url} ${status} ${resolveDuration(queuedAt)} ${error}`)
+}

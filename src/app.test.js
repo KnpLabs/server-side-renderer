@@ -74,4 +74,29 @@ describe('app', () => {
     expect(initWorker).toHaveBeenCalledWith(configuration, logger, queue)
     expect(setupProcessHandlers).toHaveBeenCalledTimes(1)
   })
+
+  it(`shuts the manager down before the worker`, async () => {
+    const configuration = {
+      manager: {
+        enabled: 1,
+      },
+      worker: {
+        enabled: 1,
+      },
+    }
+    const shutdownManager = jest.fn()
+    const shutdownWorker = jest.fn()
+    initManager.mockReturnValueOnce(shutdownManager)
+    initWorker.mockReturnValueOnce(shutdownWorker)
+
+    initApp(configuration, {}, {})
+
+    const [[, shutdownFunction]] = setupProcessHandlers.mock.calls
+    await shutdownFunction()
+
+    expect(shutdownManager).toHaveBeenCalledTimes(1)
+    expect(shutdownWorker).toHaveBeenCalledTimes(1)
+    expect(shutdownManager.mock.invocationCallOrder[0])
+      .toBeLessThan(shutdownWorker.mock.invocationCallOrder[0])
+  })
 })

@@ -1,2 +1,2 @@
-// resolveJobDuration :: Job -> Integer
-export const resolveJobDuration = job => (Date.now() - job.data.queuedAt) / 1000
+// resolveDuration :: Integer -> Number
+export const resolveDuration = since => (Date.now() - since) / 1000
