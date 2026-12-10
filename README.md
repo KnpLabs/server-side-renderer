@@ -21,9 +21,9 @@ and processed sequentially.
 Every replica can be configured to be a manager, a worker or both (see the
 [configuration](#configuration) section to find out how to configure them).
 
-> We strongly recommend to configure a cache layer on top of this component to
-avoid re-generating the same resource multiple times (except if not
-specifically needed).
+> Rendering a page runs a whole browser: we strongly recommend to put an HTTP
+cache in front of this service, so the same page isn't rendered again and
+again (see [HTTP cache](#http-cache)).
 
 ### Manager
 
@@ -87,17 +87,14 @@ After that you should be able to access the service via `http://localhost/render
 
 ### Scaling
 
-If you have to deal with lots of requests, you can add more processing power by
-scaling the worker nodes.
+Every worker renders one page at a time, in a Chrome instance it starts for
+that page and closes right after. The number of workers is therefore the
+number of pages rendered in parallel, and every busy worker needs the CPU and
+memory of one Chrome. Managers only queue the requests and wait for their
+results, so they need few resources.
 
-To achieve that you have to configure a manager service whose only purpose is
-to manage the rendering requests and a worker service whose purpose is to
-actually render the html page. Only the manager exposes a port: workers don't
-run any HTTP server, they only poll the Redis queue.
-
-In order to do that follow the steps described below.
-
-Create a `docker-compose.yaml` file with the following content:
+To scale, run the managers and the workers as separate services sharing the
+same Redis. Create a `docker-compose.yaml` file with the following content:
 
 ```yaml
 services:
@@ -125,26 +122,115 @@ services:
     image: redis:x.y.z
 ```
 
-Run:
+Start it with 4 workers:
 
 ```bash
-docker-compose -f docker-compose.yaml up -d
+docker-compose -f docker-compose.yaml up -d --scale worker=4
 ```
 
 After that you should be able to access the service via `http://localhost/render?url=https://your-website.com/your-dynamic-page`.
 
-Scale the worker service replicas by running:
+`--scale` sets the total number of replicas, not the number to add: run the
+same command with another number to scale up or down. Workers run no HTTP
+server and expose no port, so any number of them can run on the same host.
 
-```bash
-docker-compose -f docker-compose.yaml up -d --scale worker=<number-of-replicas>
+Requests beyond the number of free workers wait in the queue. Size the workers
+with these two settings in mind:
+
+- `QUEUE_JOB_STALE_TIMEOUT` (default 10 seconds): a request that waits longer
+  than this in the queue fails with a `504`, without being rendered. If this
+  happens under load, add workers.
+- `QUEUE_JOB_TIMEOUT` (default 30 seconds): how long a render can take once a
+  worker took it, after which the request fails with a `504`. Keep it above
+  `WORKER_RENDERER_TIMEOUT` (default 20 seconds).
+
+Managers can be scaled as well, for availability. Each manager answers only
+the requests it received, so they need a load balancer in front of them: the
+[HTTP cache](#http-cache) example below does both.
+
+### HTTP cache
+
+Rendering a page costs a whole Chrome run, and the service sets no cache
+headers on the pages it returns. Put an HTTP cache in front of the managers
+(nginx, Varnish, a CDN…) so the same page isn't rendered again and again.
+
+Here is an example with nginx, which keeps every rendered page for 10 minutes
+and spreads the requests over several managers. Create a `nginx.conf` file:
+
+```nginx
+proxy_cache_path /var/cache/nginx/renders levels=1:2 keys_zone=renders:10m max_size=1g inactive=1h use_temp_path=off;
+
+server {
+    listen 80;
+
+    location /render {
+        proxy_pass http://manager:8080;
+
+        proxy_cache renders;
+        proxy_cache_key $request_uri;
+        proxy_cache_valid 200 10m;
+
+        # Identical requests wait for a single render instead of each starting
+        # their own. Keep the timeout above the longest a render request can
+        # take: QUEUE_JOB_STALE_TIMEOUT + QUEUE_JOB_TIMEOUT.
+        proxy_cache_lock on;
+        proxy_cache_lock_timeout 40s;
+
+        # Serve the previous render while a fresh one is made, or when
+        # rendering fails.
+        proxy_cache_use_stale updating error timeout http_500 http_502 http_503 http_504;
+        proxy_cache_background_update on;
+
+        add_header X-Cache-Status $upstream_cache_status;
+    }
+}
 ```
 
-The `<number-of-replicas>` represents an integer defining the number of service
-replicas you want to run (the total number of replicas not the ones you want to
-add). Keep in mind that the number of replicas you start represents the number
-of requests that can be simultaneously handled by the renderer. All requests
-exceeding that number will be queued and handled once there will be free
-workers.
+And a `docker-compose.yaml` file:
+
+```yaml
+services:
+  cache:
+    image: nginx:x.y.z
+    depends_on:
+      - manager
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+
+  manager:
+    image: knplabs/server-side-renderer:vx.y.z
+    depends_on:
+      - redis
+    environment:
+      - QUEUE_REDIS_DSN=redis://redis:6379
+      - MANAGER_ENABLED=1
+      - WORKER_ENABLED=0
+
+  worker:
+    image: knplabs/server-side-renderer:vx.y.z
+    depends_on:
+      - redis
+    environment:
+      - QUEUE_REDIS_DSN=redis://redis:6379
+      - MANAGER_ENABLED=0
+      - WORKER_ENABLED=1
+
+  redis:
+    image: redis:x.y.z
+```
+
+Start it with 2 managers and 4 workers:
+
+```bash
+docker-compose -f docker-compose.yaml up -d --scale manager=2 --scale worker=4
+```
+
+Only 200 responses are cached, and the `X-Cache-Status` response header tells
+whether a page came from the cache (`HIT`) or was rendered (`MISS`). nginx
+looks up the managers when it starts: restart the `cache` service after
+changing the number of managers.
 
 ## Configuration
 
