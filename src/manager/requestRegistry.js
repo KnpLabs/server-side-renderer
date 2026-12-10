@@ -1,8 +1,17 @@
 import { v4 as uuidv4 } from 'uuid'
 
 /**
+ * @type RegisteredRequest = {
+ *     req :: Request,
+ *     res :: Response,
+ *     next :: Next,
+ *     queuedAt :: Integer,
+ * }
+ *
  * @type RequestRegistry = {
  *     has :: String -> Boolean,
+ *     get :: String -> RegisteredRequest|undefined,
+ *     ids :: () -> [String],
  *     add :: (Request, Response, Next) -> String,
  *     complete :: (String, String) -> _,
  *     fail :: (String, String) -> _,
@@ -18,10 +27,18 @@ export default () => ({
     return this._requests.hasOwnProperty(id)
   },
 
+  get: function (id) {
+    return this._requests[id]
+  },
+
+  ids: function () {
+    return Object.keys(this._requests)
+  },
+
   add: function (req, res, next) {
     const id = uuidv4()
 
-    this._requests[id] = { req, res, next }
+    this._requests[id] = { req, res, next, queuedAt: Date.now() }
 
     return id
   },

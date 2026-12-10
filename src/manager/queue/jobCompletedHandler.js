@@ -1,17 +1,16 @@
-import { juxt, when } from 'ramda'
-import { resolveJobDuration } from './utils'
+import { resolveDuration } from './utils'
 
-// jobCompletedHandler :: (Logger, Queue, RequestRegistry) -> Function
-export default (logger, queue, requestRegistry) => (jobId, result) => when(
-  jobId => requestRegistry.has(jobId),
-  juxt([
-    jobId => requestRegistry.complete(jobId, JSON.parse(result)),
-    async jobId => {
-      const job = await queue.getJob(jobId)
+// jobCompletedHandler :: (Logger, RequestRegistry) -> Function
+// The job itself is already gone from Redis (see DEFAULT_JOB_OPTIONS), so
+// everything comes from the event and the request registry.
+export default (logger, requestRegistry) => (jobId, result) => {
+  if (!requestRegistry.has(jobId)) {
+    return
+  }
 
-      logger.info(`${jobId} ${job.data.url} 200 ${resolveJobDuration(job)}`)
+  const { req, queuedAt } = requestRegistry.get(jobId)
 
-      job.remove()
-    },
-  ]),
-)(jobId)
+  requestRegistry.complete(jobId, JSON.parse(result))
+
+  logger.info(`${jobId} ${req.query.url} 200 ${resolveDuration(queuedAt)}`)
+}

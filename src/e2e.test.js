@@ -1,6 +1,44 @@
+import createQueue, { DEFAULT_JOB_OPTIONS } from './queue'
 import fetch from 'node-fetch'
 
 const trimStringForComparison = str => str.replace(/^[\s]+|[\s]+$/gm, '').replace(/\n/g, '')
+
+// waitForJobRemoval :: (Queue, String) -> Promise
+const waitForJobRemoval = async (queue, jobId, timeout = 10000) => {
+  const deadline = Date.now() + timeout
+
+  while (await queue.getJob(jobId)) {
+    if (Date.now() > deadline) {
+      throw new Error(`Job "${jobId}" is still in the queue.`)
+    }
+
+    await new Promise(resolve => setTimeout(resolve, 100))
+  }
+}
+
+// Jobs queued straight into Redis, as if their manager had crashed: no
+// manager knows them, so only the queue itself can clean them up.
+describe('e2e :: orphan jobs', () => {
+  let queue
+
+  beforeAll(() => {
+    queue = createQueue('redis://redis:6379')
+  })
+
+  afterAll(() => queue.close())
+
+  it(`asserts that a rendered orphan job is removed from the queue`, async () => {
+    const job = await queue.add({ url: 'http://nginx/static.html', queuedAt: Date.now() }, DEFAULT_JOB_OPTIONS)
+
+    await expect(waitForJobRemoval(queue, job.id)).resolves.toBeUndefined()
+  }, 15000)
+
+  it(`asserts that a stale orphan job is removed from the queue`, async () => {
+    const job = await queue.add({ url: 'http://nginx/static.html', queuedAt: Date.now() - 60000 }, DEFAULT_JOB_OPTIONS)
+
+    await expect(waitForJobRemoval(queue, job.id)).resolves.toBeUndefined()
+  }, 15000)
+})
 
 describe('e2e :: render', () => {
   it(`asserts that a static page is rendered`, async () => {

@@ -31,6 +31,13 @@ Managers are responsible to expose the web-service to let other services
 request page renderings. They are adding requests to the Redis queue and
 waiting for them to complete before returning the response to the client.
 
+Jobs are deleted from Redis as soon as they complete or fail, so the queue
+doesn't grow when a manager crashes. When a manager stops gracefully it answers
+its pending requests with a `503` and removes the jobs no worker took yet.
+Jobs left waiting by a crashed manager are dropped without rendering when a
+worker picks them up after `QUEUE_JOB_STALE_TIMEOUT`, so they stay in Redis as
+long as no worker runs.
+
 ### Workers
 
 Workers are responsible to render requested pages regularly polling for

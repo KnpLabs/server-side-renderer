@@ -1,68 +1,42 @@
 import jobFailedHandler from './jobFailedHandler'
 
+const createRequestRegistryMock = () => ({
+  has: jest.fn(() => true),
+  get: jest.fn(() => ({
+    req: { query: { url: 'http://nginx/static.html' } },
+    queuedAt: Date.now() - 1000,
+  })),
+  fail: jest.fn(),
+})
+
 describe('manager :: queue :: jobFailedHandler', () => {
-  it(`completes an unsuccessful job`, async () => {
+  it(`completes an unsuccessful job`, () => {
     const loggerMock = {
-      error: () => {},
+      error: jest.fn(),
     }
+    const requestRegistryMock = createRequestRegistryMock()
 
-    const jobMock = {
-      data: {
-        queuedAt: Date.now() - 1000,
-      },
-      remove: jest.fn(),
-    }
-
-    const queueMock = {
-      getJob: jest.fn(() => Promise.resolve(jobMock)),
-    }
-
-    const requestRegistryMock = {
-      has: jest.fn(() => true),
-      fail: jest.fn(),
-    }
-
-    await jobFailedHandler(loggerMock, queueMock, requestRegistryMock)('job-id', 'job-error')
+    jobFailedHandler(loggerMock, requestRegistryMock)('job-id', 'job-error')
 
     expect(requestRegistryMock.has).toHaveBeenCalledTimes(1)
     expect(requestRegistryMock.has).toHaveBeenCalledWith('job-id')
     expect(requestRegistryMock.fail).toHaveBeenCalledTimes(1)
     expect(requestRegistryMock.fail).toHaveBeenCalledWith('job-id', 500)
-    expect(queueMock.getJob).toHaveBeenCalledTimes(1)
-    expect(queueMock.getJob).toHaveBeenCalledWith('job-id')
-    expect(jobMock.remove).toHaveBeenCalledTimes(1)
+    expect(loggerMock.error).toHaveBeenCalledTimes(1)
+    expect(loggerMock.error).toHaveBeenCalledWith(expect.stringMatching(/^job-id http:\/\/nginx\/static\.html 500 \d+(\.\d+)? job-error$/))
   })
 
-  it(`completes a timed out job`, async () => {
+  it(`completes a timed out job`, () => {
     const loggerMock = {
-      error: () => {},
+      error: jest.fn(),
     }
+    const requestRegistryMock = createRequestRegistryMock()
 
-    const jobMock = {
-      data: {
-        queuedAt: Date.now() - 1000,
-      },
-      remove: jest.fn(),
-    }
+    jobFailedHandler(loggerMock, requestRegistryMock)('job-id', 'job-timeout-error')
 
-    const queueMock = {
-      getJob: jest.fn(() => Promise.resolve(jobMock)),
-    }
-
-    const requestRegistryMock = {
-      has: jest.fn(() => true),
-      fail: jest.fn(),
-    }
-
-    await jobFailedHandler(loggerMock, queueMock, requestRegistryMock)('job-id', 'job-timeout-error')
-
-    expect(requestRegistryMock.has).toHaveBeenCalledTimes(1)
-    expect(requestRegistryMock.has).toHaveBeenCalledWith('job-id')
     expect(requestRegistryMock.fail).toHaveBeenCalledTimes(1)
     expect(requestRegistryMock.fail).toHaveBeenCalledWith('job-id', 504)
-    expect(queueMock.getJob).toHaveBeenCalledTimes(1)
-    expect(queueMock.getJob).toHaveBeenCalledWith('job-id')
-    expect(jobMock.remove).toHaveBeenCalledTimes(1)
+    expect(loggerMock.error).toHaveBeenCalledWith(expect.stringMatching(/^job-id http:\/\/nginx\/static\.html 504 /))
   })
 
   it(`skips an unsuccessful job completion if it's not present in the request queue`, () => {
@@ -71,7 +45,7 @@ describe('manager :: queue :: jobFailedHandler', () => {
       fail: jest.fn(),
     }
 
-    jobFailedHandler({}, {}, requestRegistryMock)('job-id', 'job-error')
+    jobFailedHandler({}, requestRegistryMock)('job-id', 'job-error')
 
     expect(requestRegistryMock.has).toHaveBeenCalledTimes(1)
     expect(requestRegistryMock.has).toHaveBeenCalledWith('job-id')
