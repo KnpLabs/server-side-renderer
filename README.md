@@ -67,7 +67,7 @@ After that you should be able to access the service via `http://localhost/render
 
 ### Docker Compose usage
 
-Create a `docker-compose.yaml` file with the following content:
+Create a `compose.yaml` file with the following content:
 
 ```yaml
 services:
@@ -87,7 +87,7 @@ services:
 Run:
 
 ```bash
-docker compose -f docker-compose.yaml up -d
+docker compose up -d
 ```
 
 After that you should be able to access the service via `http://localhost/render?url=https://your-website.com/your-dynamic-page`.
@@ -101,7 +101,7 @@ memory of one Chrome. Managers only queue the requests and wait for their
 results, so they need few resources.
 
 To scale, run the managers and the workers as separate services sharing the
-same Redis. Create a `docker-compose.yaml` file with the following content:
+same Redis. Create a `compose.yaml` file with the following content:
 
 ```yaml
 services:
@@ -132,7 +132,7 @@ services:
 Start it with 4 workers:
 
 ```bash
-docker compose -f docker-compose.yaml up -d --scale worker=4
+docker compose up -d --scale worker=4
 ```
 
 After that you should be able to access the service via `http://localhost/render?url=https://your-website.com/your-dynamic-page`.
@@ -193,7 +193,7 @@ server {
 }
 ```
 
-And a `docker-compose.yaml` file:
+And a `compose.yaml` file:
 
 ```yaml
 services:
@@ -231,7 +231,7 @@ services:
 Start it with 2 managers and 4 workers:
 
 ```bash
-docker compose -f docker-compose.yaml up -d --scale manager=2 --scale worker=4
+docker compose up -d --scale manager=2 --scale worker=4
 ```
 
 Only 200 responses are cached, and the `X-Cache-Status` response header tells
@@ -267,7 +267,7 @@ Service configuration is entirely done via environment variables.
 
 You also have the possibility to run a post render script which is executed by the browser instance after the page has finished rendering and before returning the html content to the client.
 This is optional: the image ships no post render script, so none runs by default.
-To run your own, mount a file assigning a function to the `script` variable at `/app/scripts/postRender.js` (see [scripts/postRender.example.js](/scripts/postRender.example.js), and [docker-compose.test.yaml](/docker-compose.test.yaml) with [fixtures/scripts/postRender.js](/fixtures/scripts/postRender.js)).
+To run your own, mount a file assigning a function to the `script` variable at `/app/scripts/postRender.js` (see [scripts/postRender.example.js](/scripts/postRender.example.js), and [compose.test.yaml](/compose.test.yaml) with [fixtures/scripts/postRender.js](/fixtures/scripts/postRender.js)).
 
 ## Setup a local environment
 

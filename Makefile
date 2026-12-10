@@ -8,19 +8,19 @@ dev: cp-env start
 
 .PHONY: start
 start:
-	docker compose -f docker-compose.${STAGE}.yaml --profile test build
-	docker compose -f docker-compose.${STAGE}.yaml up -d
+	docker compose -f compose.${STAGE}.yaml --profile test build
+	docker compose -f compose.${STAGE}.yaml up -d
 
 .PHONY: stop
 stop:
-	docker compose -f docker-compose.${STAGE}.yaml down
+	docker compose -f compose.${STAGE}.yaml down
 
 .PHONY: test
 test:
 ifndef CI
-	docker compose -f docker-compose.${STAGE}.yaml run --rm test npm test
+	docker compose -f compose.${STAGE}.yaml run --rm test npm test
 else
-	docker compose -f docker-compose.${STAGE}.yaml run --rm test npm run test-ci
+	docker compose -f compose.${STAGE}.yaml run --rm test npm run test-ci
 endif
 
 .PHONY: build
@@ -45,7 +45,7 @@ endif
 .PHONY: install-deps
 install-deps:
 ifeq ($(STAGE),dev)
-	docker compose -f docker-compose.dev.yaml run --rm manager npm ci
+	docker compose -f compose.dev.yaml run --rm manager npm ci
 else
 	@echo "You can't install app dependencies on non-dev environments.\n"
 	@exit 1
@@ -73,9 +73,9 @@ lint-dockerfiles:
 
 .PHONY: lint-js
 lint-js:
-	docker compose -f docker-compose.$(STAGE).yaml run --rm test npm run lint
+	docker compose -f compose.$(STAGE).yaml run --rm test npm run lint
 
 .PHONY: fix-js
 fix-js:
-	docker compose -f docker-compose.$(STAGE).yaml run --rm test npm run lint -- --fix
+	docker compose -f compose.$(STAGE).yaml run --rm test npm run lint -- --fix
 
