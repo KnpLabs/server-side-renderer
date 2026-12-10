@@ -173,7 +173,8 @@ Service configuration is entirely done via environment variables.
 `--disable-dev-shm-usage` keeps the historical Chrome default. It can move Chrome shared-memory files to disk and increase I/O wait on hosts where `/dev/shm` is available and correctly sized; remove it from `WORKER_RENDERER_CHROME_OPTIONS` only after validating the runtime container/host shared-memory setup.
 
 You also have the possibility to run a post render script which is executed by the browser instance after the page has finished rendering and before returning the html content to the client.
-In order to do so you can just override the default [post render script](/scripts/postRender.js) placed in the container's `/app/scripts` folder (see [docker-compose.test.js](/docker-compose.test.js) as an example).
+This is optional: the image ships no post render script, so none runs by default.
+To run your own, mount a file assigning a function to the `script` variable at `/app/scripts/postRender.js` (see [scripts/postRender.example.js](/scripts/postRender.example.js), and [docker-compose.test.yaml](/docker-compose.test.yaml) with [fixtures/scripts/postRender.js](/fixtures/scripts/postRender.js)).
 
 ## Setup a local environment
 

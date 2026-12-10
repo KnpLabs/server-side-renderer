@@ -26,6 +26,27 @@ services:
     volumes:
       - ./fixtures/scripts/postRender.js:/app/scripts/postRender.js:ro
 
+  # A second manager/worker pair runs without any post render script, as the
+  # image does by default. It uses its own Redis database so its jobs never
+  # reach the worker above.
+  manager-default-script:
+    image: knplabs/server-side-renderer:manager-test
+    depends_on:
+      - redis
+    environment:
+      - MANAGER_ENABLED=1
+      - WORKER_ENABLED=0
+      - QUEUE_REDIS_DSN=redis://redis:6379/1
+
+  worker-default-script:
+    image: knplabs/server-side-renderer:worker-test
+    depends_on:
+      - redis
+    environment:
+      - MANAGER_ENABLED=0
+      - WORKER_ENABLED=1
+      - QUEUE_REDIS_DSN=redis://redis:6379/1
+
   redis:
     image: redis:8.12.2
 
@@ -43,6 +64,8 @@ services:
     depends_on:
       - manager
       - worker
+      - manager-default-script
+      - worker-default-script
       - nginx
     command: npm test
     volumes:

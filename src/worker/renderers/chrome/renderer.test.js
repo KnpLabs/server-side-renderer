@@ -72,6 +72,45 @@ describe('worker :: renderer', () => {
     expect(browserCleanupMock).toHaveBeenCalledTimes(1)
   })
 
+  it(`renders a page without post render script`, async () => {
+    const configuration = {
+      worker: {
+        renderer: {
+          timeout: 20000,
+          authorized_request_domains: [
+            '*',
+          ],
+          authorized_request_resources: [
+            '*',
+          ],
+          redirections: [],
+        },
+      },
+    }
+
+    const scriptProviderMock = {
+      get: jest.fn(() => null),
+    }
+    const pageMock = {
+      setRequestInterception: jest.fn(),
+      on: jest.fn(),
+      goto: jest.fn(),
+      content: jest.fn(() => Promise.resolve('My page content')),
+      evaluate: jest.fn(),
+    }
+
+    getBrowserProvider.mockReturnValueOnce(({
+      getInstance: () => Promise.resolve({
+        newPage: () => Promise.resolve(pageMock),
+      }),
+      cleanup: jest.fn(),
+    }))
+
+    expect(await render(configuration, {}, scriptProviderMock)('https://nginx/static.html')).toBe('My page content')
+    expect(scriptProviderMock.get).toHaveBeenCalledWith('postRender')
+    expect(pageMock.evaluate).not.toHaveBeenCalled()
+  })
+
   it(`waits for browser cleanup before resolving the render`, async () => {
     const configuration = {
       worker: {
