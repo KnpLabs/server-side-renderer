@@ -39,6 +39,18 @@ describe('e2e :: orphan jobs', () => {
   }, 15000)
 })
 
+describe('e2e :: health', () => {
+  it.each([
+    ['manager', { manager: 'ok' }],
+    ['worker', { worker: 'ok' }],
+  ])(`asserts that the %s replica is healthy`, async (host, report) => {
+    const res = await fetch(`http://${host}:8081/health`)
+
+    expect(res.status).toBe(200)
+    await expect(res.json()).resolves.toStrictEqual(report)
+  })
+})
+
 describe('e2e :: render', () => {
   it(`asserts that a static page is rendered`, async () => {
     const res = await fetch(`http://manager:8080/render?url=http://nginx/static.html`)

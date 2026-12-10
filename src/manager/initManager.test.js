@@ -1,4 +1,4 @@
-import createQueue, { createQueueEvents, logQueueErrors } from '../queue'
+import createQueue, { createQueueEvents, logQueueErrors, pingRedis } from '../queue'
 import createRequestRegistry from './requestRegistry'
 import initHttpServer from './http-server'
 import initManager from './initManager'
@@ -60,9 +60,12 @@ describe('manager :: initManager', () => {
     const httpServerMock = createHttpServerMock()
     initHttpServer.mockImplementationOnce(() => httpServerMock)
 
-    const gracefulShutdownManagerFunction = initManager(configuration, loggerMock)
+    const manager = initManager(configuration, loggerMock)
 
-    expect(gracefulShutdownManagerFunction).toEqual(expect.any(Function))
+    expect(manager).toStrictEqual({
+      isHealthy: expect.any(Function),
+      shutdown: expect.any(Function),
+    })
     expect(createQueue).toHaveBeenCalledWith('redis://redis:6379')
     expect(createQueueEvents).toHaveBeenCalledWith('redis://redis:6379')
     expect(logQueueErrors).toHaveBeenCalledWith(loggerMock, queueMock)
@@ -77,7 +80,7 @@ describe('manager :: initManager', () => {
     expect(queueEventsMock.close).toHaveBeenCalledTimes(0)
     expect(httpServerMock.close).toHaveBeenCalledTimes(0)
 
-    await gracefulShutdownManagerFunction()
+    await manager.shutdown()
 
     expect(queueMock.close).toHaveBeenCalledTimes(1)
     expect(queueEventsMock.close).toHaveBeenCalledTimes(1)
@@ -105,7 +108,7 @@ describe('manager :: initManager', () => {
     const httpServerMock = createHttpServerMock()
     initHttpServer.mockImplementationOnce(() => httpServerMock)
 
-    await initManager(configuration, loggerMock)()
+    await initManager(configuration, loggerMock).shutdown()
 
     expect(requestRegistryMock.fail).toHaveBeenCalledTimes(3)
     expect(requestRegistryMock.fail).toHaveBeenCalledWith('waiting-job', 503)
@@ -135,11 +138,38 @@ describe('manager :: initManager', () => {
     createQueueEvents.mockReturnValueOnce(createQueueEventsMock())
     initHttpServer.mockImplementationOnce(createHttpServerMock)
 
-    await initManager(configuration, loggerMock)()
+    await initManager(configuration, loggerMock).shutdown()
 
     expect(requestRegistryMock.fail).toHaveBeenCalledTimes(1)
     expect(requestRegistryMock.fail).toHaveBeenCalledWith('late-job', 503)
     expect(requestRegistryMock.fail.mock.invocationCallOrder[0])
       .toBeGreaterThan(queueMock.close.mock.invocationCallOrder[0])
+  })
+
+  it.each([true, false])(`is healthy when the http server listens and Redis answers (%s)`, async redisAnswers => {
+    createRequestRegistry.mockReturnValueOnce(createRequestRegistryMock())
+
+    const queueMock = {}
+    createQueue.mockReturnValueOnce(queueMock)
+    createQueueEvents.mockReturnValueOnce(createQueueEventsMock())
+    initHttpServer.mockImplementationOnce(() => ({ ...createHttpServerMock(), listening: true }))
+    pingRedis.mockResolvedValueOnce(redisAnswers)
+
+    const { isHealthy } = initManager(configuration, loggerMock)
+
+    await expect(isHealthy()).resolves.toBe(redisAnswers)
+    expect(pingRedis).toHaveBeenCalledWith(queueMock)
+  })
+
+  it(`is unhealthy when the http server does not listen`, async () => {
+    createRequestRegistry.mockReturnValueOnce(createRequestRegistryMock())
+    createQueue.mockReturnValueOnce({})
+    createQueueEvents.mockReturnValueOnce(createQueueEventsMock())
+    initHttpServer.mockImplementationOnce(() => ({ ...createHttpServerMock(), listening: false }))
+
+    const { isHealthy } = initManager(configuration, loggerMock)
+
+    await expect(isHealthy()).resolves.toBe(false)
+    expect(pingRedis).not.toHaveBeenCalled()
   })
 })

@@ -8,6 +8,8 @@ const QUEUE_NAME = 'request-queue'
 // apart during a rolling update: each one only renders the jobs it queued.
 const QUEUE_PREFIX = 'bullmq'
 
+const REDIS_PING_TIMEOUT = 2000
+
 export const JOB_NAME = 'render'
 
 export const DEFAULT_CONNECTION_OPTIONS = {
@@ -47,3 +49,30 @@ export default (redisDsn, options = {}) => new Queue(QUEUE_NAME, {
   prefix: QUEUE_PREFIX,
   connection: resolveConnection(redisDsn, options),
 })
+
+const ping = async queueBase => {
+  const client = await queueBase.getBackend().client
+
+  return client.ping()
+}
+
+// Resolves to whether Redis answers a PING sent through the connection of a
+// queue, queue events or worker. While Redis is unreachable a command waits
+// for the reconnection, so the ping gives up after the timeout.
+export const pingRedis = async (queueBase, timeout = REDIS_PING_TIMEOUT) => {
+  let timer
+
+  const timedOut = new Promise((resolve, reject) => {
+    timer = setTimeout(() => reject(new Error(`Redis did not answer within ${timeout} milliseconds.`)), timeout)
+  })
+
+  try {
+    await Promise.race([ping(queueBase), timedOut])
+
+    return true
+  } catch {
+    return false
+  } finally {
+    clearTimeout(timer)
+  }
+}

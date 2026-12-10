@@ -150,8 +150,8 @@ docker compose up -d --scale worker=4
 After that you should be able to access the service via `http://localhost/render?url=https://your-website.com/your-dynamic-page`.
 
 `--scale` sets the total number of replicas, not the number to add: run the
-same command with another number to scale up or down. Workers run no HTTP
-server and expose no port, so any number of them can run on the same host.
+same command with another number to scale up or down. Workers publish no
+port, so any number of them can run on the same host.
 
 Requests beyond the number of free workers wait in the queue. Size the workers
 with these two settings in mind:
@@ -251,6 +251,26 @@ whether a page came from the cache (`HIT`) or was rendered (`MISS`). nginx
 looks up the managers when it starts: restart the `cache` service after
 changing the number of managers.
 
+### Health check
+
+Every replica, whatever its roles, serves `GET /health` on port `8081`
+(`HEALTH_HTTP_SERVER_PORT`). It answers `200` when each enabled role is
+healthy and `503` otherwise, with the status of each role, e.g.
+`{"manager":"ok","worker":"unhealthy"}`:
+
+- manager: its web-server accepts connections and Redis answers a `PING`
+  within 2 seconds;
+- worker: it takes jobs from the queue and Redis answers a `PING` within 2
+  seconds.
+
+The image's `HEALTHCHECK` calls this endpoint every 30 seconds, from inside the
+container, so the port doesn't need to be published. After 3 failed checks in a
+row the container is marked `unhealthy`, and Docker Swarm replaces it. Docker
+Compose only reports it in `docker compose ps`, it doesn't restart it.
+
+While Redis is unreachable every replica is unhealthy, so Swarm keeps replacing
+them until Redis is back.
+
 ## Configuration
 
 Service configuration is entirely done via environment variables.
@@ -262,6 +282,8 @@ Service configuration is entirely done via environment variables.
 | `QUEUE_REDIS_DSN`                              |     *     | Redis queue DSN.                                                                                             |
 | `QUEUE_JOB_STALE_TIMEOUT`                      |           | Defines how many milliseconds a job can stay in the queue without being picked by a worker. Default `10000`. |
 | `QUEUE_JOB_TIMEOUT`                            |           | Defines how many milliseconds a job can take to complete after being picked by a worker. Default `30000`.    |
+|                                                |           |                                                                                                              |
+| `HEALTH_HTTP_SERVER_PORT`                      |           | Health check web-server port (see [Health check](#health-check)). Default `8081`.                            |
 |                                                |           |                                                                                                              |
 | `MANAGER_ENABLED`                              |           | Enables or disables the manager role. Accepted values are `0` (false) and `1` (true). Default `1`.           |
 | `MANAGER_HTTP_SERVER_HOST`                     |           | Manager's web-server host. Default `0.0.0.0`.                                                                |

@@ -16,6 +16,11 @@ describe('configuration', () => {
     process.env.QUEUE_REDIS_DSN = 'redis://redis:6379'
 
     expect(createConfiguration()).toStrictEqual({
+      health: {
+        http_server: {
+          port: 8081,
+        },
+      },
       log: {
         level: 'INFO',
       },
@@ -67,6 +72,11 @@ describe('configuration', () => {
     process.env.MANAGER_ENABLED = 0
 
     expect(createConfiguration()).toStrictEqual({
+      health: {
+        http_server: {
+          port: 8081,
+        },
+      },
       log: {
         level: 'INFO',
       },
@@ -118,6 +128,11 @@ describe('configuration', () => {
     process.env.WORKER_ENABLED = 0
 
     expect(createConfiguration()).toStrictEqual({
+      health: {
+        http_server: {
+          port: 8081,
+        },
+      },
       log: {
         level: 'INFO',
       },
@@ -165,6 +180,7 @@ describe('configuration', () => {
   })
 
   it(`creates a configuration`, () => {
+    process.env.HEALTH_HTTP_SERVER_PORT = 9090
     process.env.LOG_LEVEL = 'ERROR'
     process.env.QUEUE_REDIS_DSN = 'redis://redis:6379'
     process.env.QUEUE_JOB_STALE_TIMEOUT = 2000
@@ -181,6 +197,11 @@ describe('configuration', () => {
     process.env.WORKER_RENDERER_CHROME_PAGE_LOAD_WAIT_UNTIL = 'networkidle2'
 
     expect(createConfiguration()).toStrictEqual({
+      health: {
+        http_server: {
+          port: 9090,
+        },
+      },
       log: {
         level: 'ERROR',
       },

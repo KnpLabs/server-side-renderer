@@ -1,4 +1,4 @@
-import createQueue, { createQueueEvents, logQueueErrors } from '../queue'
+import createQueue, { createQueueEvents, logQueueErrors, pingRedis } from '../queue'
 import createRequestRegistry from './requestRegistry'
 import initHttpServer from './http-server'
 import queueJobCompletedHandler from './queue/jobCompletedHandler'
@@ -42,8 +42,11 @@ export default (configuration, logger) => {
 
   logger.debug('Manager initialized.')
 
-  // Returns a function to be used to gracefully shutdown the manager
-  return async () => {
+  // Healthy while the http server accepts connections and Redis answers.
+  const isHealthy = async () => httpServer.listening && await pingRedis(queue)
+
+  // Gracefully shuts the manager down.
+  const shutdown = async () => {
     logger.debug('Gracefully shutting down manager')
 
     // Stop accepting connections first, so no new request comes in while the
@@ -59,4 +62,6 @@ export default (configuration, logger) => {
 
     await httpServerClosed
   }
+
+  return { isHealthy, shutdown }
 }

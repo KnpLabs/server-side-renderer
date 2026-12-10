@@ -44,6 +44,11 @@ const generate = () => ({
   log: {
     level: process.env.LOG_LEVEL ?? LEVEL_INFO,
   },
+  health: {
+    http_server: {
+      port: Number(process.env.HEALTH_HTTP_SERVER_PORT ?? 8081),
+    },
+  },
   queue: {
     redis_dsn: process.env.QUEUE_REDIS_DSN,
     job: {

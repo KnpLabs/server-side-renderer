@@ -74,4 +74,9 @@ COPY --from=build --chown=1000:1000 /app/build/ build/
 
 USER 1000
 
+# Docker Swarm replaces a replica once its health server reports it unhealthy
+# three times in a row (see the "Health check" section of the README).
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
+  CMD ["node", "build/healthcheck.js"]
+
 CMD ["npm", "start"]

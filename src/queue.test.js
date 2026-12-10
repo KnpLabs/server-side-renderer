@@ -1,7 +1,11 @@
 import { Queue, QueueEvents, Worker } from 'bullmq'
-import createQueue, { createQueueEvents, createWorker, logQueueErrors } from './queue'
+import createQueue, { createQueueEvents, createWorker, logQueueErrors, pingRedis } from './queue'
 
 jest.mock('bullmq')
+
+const createQueueBaseMock = clientMock => ({
+  getBackend: () => ({ client: Promise.resolve(clientMock) }),
+})
 
 describe('queue', () => {
   it(`creates a queue with default options`, () => {
@@ -61,5 +65,34 @@ describe('queue', () => {
     onError(new Error('Connection is closed.'))
 
     expect(loggerMock.error).toHaveBeenCalledWith('Queue error.', expect.stringContaining('Connection is closed.'))
+  })
+
+  it(`pings Redis through the connection of a queue`, async () => {
+    const clientMock = { ping: jest.fn(() => Promise.resolve('PONG')) }
+
+    await expect(pingRedis(createQueueBaseMock(clientMock))).resolves.toBe(true)
+    expect(clientMock.ping).toHaveBeenCalledTimes(1)
+  })
+
+  it(`reports a failed Redis ping`, async () => {
+    const clientMock = { ping: () => Promise.reject(new Error('Connection is closed.')) }
+
+    await expect(pingRedis(createQueueBaseMock(clientMock))).resolves.toBe(false)
+  })
+
+  it(`reports a Redis ping on a closed connection as failed`, async () => {
+    const queueBaseMock = {
+      getBackend: () => {
+        throw new Error('Connection is closed.')
+      },
+    }
+
+    await expect(pingRedis(queueBaseMock)).resolves.toBe(false)
+  })
+
+  it(`gives up a Redis ping after the timeout`, async () => {
+    const clientMock = { ping: () => new Promise(() => {}) }
+
+    await expect(pingRedis(createQueueBaseMock(clientMock), 10)).resolves.toBe(false)
   })
 })
