@@ -47,7 +47,7 @@ available jobs in the Redis queue.
 
 1. Docker >= 20.10.10: older versions block a system call the image needs to start threads
 2. A Redis server
-3. docker-compose >= 1.28, only for the compose examples and the local environment
+3. Docker Compose v2 (the `docker compose` command), only for the compose examples and the local environment
 
 ## How to use it
 
@@ -65,7 +65,7 @@ docker run --name my-server-side-renderer -e "QUEUE_REDIS_DSN=redis://my-redis-h
 
 After that you should be able to access the service via `http://localhost/render?url=https://your-website.com/your-dynamic-page`.
 
-### Docker compose usage
+### Docker Compose usage
 
 Create a `docker-compose.yaml` file with the following content:
 
@@ -87,7 +87,7 @@ services:
 Run:
 
 ```bash
-docker-compose -f docker-compose.yaml up -d
+docker compose -f docker-compose.yaml up -d
 ```
 
 After that you should be able to access the service via `http://localhost/render?url=https://your-website.com/your-dynamic-page`.
@@ -132,7 +132,7 @@ services:
 Start it with 4 workers:
 
 ```bash
-docker-compose -f docker-compose.yaml up -d --scale worker=4
+docker compose -f docker-compose.yaml up -d --scale worker=4
 ```
 
 After that you should be able to access the service via `http://localhost/render?url=https://your-website.com/your-dynamic-page`.
@@ -231,7 +231,7 @@ services:
 Start it with 2 managers and 4 workers:
 
 ```bash
-docker-compose -f docker-compose.yaml up -d --scale manager=2 --scale worker=4
+docker compose -f docker-compose.yaml up -d --scale manager=2 --scale worker=4
 ```
 
 Only 200 responses are cached, and the `X-Cache-Status` response header tells
@@ -298,8 +298,8 @@ This command will run unit and end to end tests.
 | -------------------- | -------------------------------------------------------------------------------------|
 | `dev`                | Builds and starts the stack (Combination of `cp-env`, `start`, `install-deps`)       |
 | `cp-env`             | Copies the `.env.dist` file into `.env` if it does not exist                         |
-| `start`              | Starts the docker-compose stack                                                      |
-| `stop`               | Stops the docker-compose stack                                                       |
+| `start`              | Starts the Docker Compose stack                                                      |
+| `stop`               | Stops the Docker Compose stack                                                       |
 | `install-deps`       | Installs the npm dependencies                                                        |
 |                      |                                                                                      |
 | `test`               | Runs the tests (unit + end to end)                                                   |
