@@ -43,6 +43,42 @@ describe('manager :: http-server :: middlewares :: render', () => {
     expect(queueMock.add).not.toHaveBeenCalled()
   })
 
+  it(`answers a bad request when the format is not supported`, async () => {
+    const queueMock = { add: jest.fn() }
+    const requestRegistryMock = { add: jest.fn() }
+    const res = createResponseMock()
+
+    await resolveRenderHandler(createLoggerMock(), queueMock, requestRegistryMock)(
+      { query: { url: 'http://nginx/static.html', format: 'gif' } },
+      res,
+      () => {},
+    )
+
+    expect(res.status).toHaveBeenCalledWith(400)
+    expect(res.end).toHaveBeenCalledWith('Unsupported format "gif". Expected one of html, png.')
+    expect(requestRegistryMock.add).not.toHaveBeenCalled()
+    expect(queueMock.add).not.toHaveBeenCalled()
+  })
+
+  it(`queues a png job when the png format is requested`, async () => {
+    const queueMock = { add: jest.fn(() => Promise.resolve({ remove: jest.fn() })) }
+    const requestRegistryMock = {
+      add: jest.fn(() => 'job-id'),
+      has: jest.fn(() => true),
+    }
+
+    await resolveRenderHandler(createLoggerMock(), queueMock, requestRegistryMock)(
+      { query: { url: 'http://nginx/static.html', format: 'png' } },
+      createResponseMock(),
+      () => {},
+    )
+
+    expect(queueMock.add).toHaveBeenCalledWith(
+      { url: 'http://nginx/static.html', format: 'png', queuedAt: expect.any(Number) },
+      expect.objectContaining({ jobId: 'job-id' }),
+    )
+  })
+
   it(`registers the request and queues a self-removing job`, async () => {
     const jobMock = { remove: jest.fn() }
     const queueMock = { add: jest.fn(() => Promise.resolve(jobMock)) }
@@ -56,7 +92,7 @@ describe('manager :: http-server :: middlewares :: render', () => {
 
     expect(requestRegistryMock.add).toHaveBeenCalledWith(req, expect.any(Object), expect.any(Function))
     expect(queueMock.add).toHaveBeenCalledWith(
-      { url: 'http://nginx/static.html', queuedAt: expect.any(Number) },
+      { url: 'http://nginx/static.html', format: 'html', queuedAt: expect.any(Number) },
       expect.objectContaining({ jobId: 'job-id', timeout: 30000, removeOnComplete: true, removeOnFail: true }),
     )
     expect(jobMock.remove).not.toHaveBeenCalled()

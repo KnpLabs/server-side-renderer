@@ -10,5 +10,5 @@ export default (configuration, logger, scriptProvider) => async job => {
 
   logger.debug(`Processing job "${job.id}" with url "${job.data.url}".`)
 
-  return await render(configuration, logger, scriptProvider)(job.data.url)
+  return await render(configuration, logger, scriptProvider)(job.data.url, job.data.format)
 }

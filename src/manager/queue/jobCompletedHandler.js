@@ -1,3 +1,4 @@
+import { FORMAT_PNG } from '../../formats'
 import { resolveDuration } from './utils'
 
 // The job itself is already gone from Redis (see DEFAULT_JOB_OPTIONS), so
@@ -7,9 +8,15 @@ export default (logger, requestRegistry) => (jobId, result) => {
     return
   }
 
-  const { req, queuedAt } = requestRegistry.get(jobId)
+  const { req, res, queuedAt } = requestRegistry.get(jobId)
+  const content = JSON.parse(result)
 
-  requestRegistry.complete(jobId, JSON.parse(result))
+  if (req.query.format === FORMAT_PNG) {
+    res.type('png')
+    requestRegistry.complete(jobId, Buffer.from(content, 'base64'))
+  } else {
+    requestRegistry.complete(jobId, content)
+  }
 
   logger.info(`${jobId} ${req.query.url} 200 ${resolveDuration(queuedAt)}`)
 }

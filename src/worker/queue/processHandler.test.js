@@ -29,6 +29,7 @@ describe('worker :: queue :: processHandler', () => {
       data: {
         queuedAt: Date.now(),
         url: 'http://nginx/dynamic.html',
+        format: 'html',
       },
     }
 
@@ -37,7 +38,7 @@ describe('worker :: queue :: processHandler', () => {
     expect(render).toHaveBeenCalledTimes(1)
     expect(render).toHaveBeenCalledWith(configuration, loggerMock, {})
     expect(rendererMock).toHaveBeenCalledTimes(1)
-    expect(rendererMock).toHaveBeenCalledWith('http://nginx/dynamic.html')
+    expect(rendererMock).toHaveBeenCalledWith('http://nginx/dynamic.html', 'html')
   })
 
   it(`throws an exception when the job is expired`, () => {

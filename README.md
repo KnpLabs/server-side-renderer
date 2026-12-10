@@ -10,8 +10,8 @@ Server-side-renderer
 Docker image to server side render dynamic html pages using a browser.
 
 This service exposes a web-service that lets you request the dynamic html
-pages rendering. Html pages are rendered using a headless browser (at the
-moment only Chrome is supported).
+pages rendering, or a screenshot of them. Html pages are rendered using a
+headless browser (at the moment only Chrome is supported).
 
 This service is scalable and you can add as many replicas as you want in order
 to support a high number of requests. Every replica manages one request at a
@@ -64,6 +64,13 @@ docker run --name my-server-side-renderer -e "QUEUE_REDIS_DSN=redis://my-redis-h
 ```
 
 After that you should be able to access the service via `http://localhost/render?url=https://your-website.com/your-dynamic-page`.
+
+The `/render` endpoint takes the following query parameters:
+
+| Parameter | Required | Description |
+| --------- | -------- | ----------- |
+| `url`     | yes      | The page to render. |
+| `format`  | no       | `html` (default) returns the rendered HTML. `png` returns a full page screenshot as `image/png`. |
 
 ### Docker Compose usage
 

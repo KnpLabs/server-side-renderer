@@ -25,6 +25,24 @@ describe('manager :: queue :: jobCompletedHandler', () => {
     expect(loggerMock.info).toHaveBeenCalledWith(expect.stringMatching(/^job-id http:\/\/nginx\/static\.html 200 \d+(\.\d+)?$/))
   })
 
+  it(`completes a png job with the decoded image`, () => {
+    const resMock = { type: jest.fn() }
+    const requestRegistryMock = {
+      has: jest.fn(() => true),
+      get: jest.fn(() => ({
+        req: { query: { url: 'http://nginx/static.html', format: 'png' } },
+        res: resMock,
+        queuedAt: Date.now() - 1000,
+      })),
+      complete: jest.fn(),
+    }
+
+    jobCompletedHandler({ info: jest.fn() }, requestRegistryMock)('job-id', '"aW1hZ2U="')
+
+    expect(resMock.type).toHaveBeenCalledWith('png')
+    expect(requestRegistryMock.complete).toHaveBeenCalledWith('job-id', Buffer.from('image'))
+  })
+
   it(`skips a job completion if it's not present in the request queue`, () => {
     const requestRegistryMock = {
       has: jest.fn(() => false),

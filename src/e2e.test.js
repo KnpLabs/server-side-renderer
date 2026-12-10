@@ -169,6 +169,21 @@ describe('e2e :: render', () => {
 
     expect(res.status).toBe(400)
   })
+
+  it(`asserts that a screenshot is returned when the png format is requested`, async () => {
+    const res = await fetch(`http://manager:8080/render?url=http://nginx/static.html&format=png`)
+    const content = Buffer.from(await res.arrayBuffer())
+
+    expect(res.status).toBe(200)
+    expect(res.headers.get('content-type')).toBe('image/png')
+    expect(content.subarray(0, 8)).toEqual(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))
+  })
+
+  it(`asserts that a bad request is returned when the format is not supported`, async () => {
+    const res = await fetch(`http://manager:8080/render?url=http://nginx/static.html&format=gif`)
+
+    expect(res.status).toBe(400)
+  })
 })
 
 describe('e2e :: not found', () => {

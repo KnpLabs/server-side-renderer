@@ -1,12 +1,14 @@
+import { FORMATS, FORMAT_HTML } from '../../../formats'
 import { DEFAULT_JOB_OPTIONS } from '../../../queue'
 import { formatException } from '../../../logger'
 
-const queueRender = (configuration, logger, queue, requestRegistry) => async (req, res, next) => {
+const queueRender = (configuration, logger, queue, requestRegistry, format) => async (req, res, next) => {
   const jobId = requestRegistry.add(req, res, next)
 
   try {
     const job = await queue.add({
       url: req.query.url,
+      format,
       queuedAt: Date.now(),
     }, {
       ...DEFAULT_JOB_OPTIONS,
@@ -34,5 +36,11 @@ export default (configuration, logger, queue, requestRegistry) => app =>
       return res.status(400).end('Missing url query parameter.')
     }
 
-    return queueRender(configuration, logger, queue, requestRegistry)(req, res, next)
+    const format = req.query.format ?? FORMAT_HTML
+
+    if (!FORMATS.includes(format)) {
+      return res.status(400).end(`Unsupported format "${format}". Expected one of ${FORMATS.join(', ')}.`)
+    }
+
+    return queueRender(configuration, logger, queue, requestRegistry, format)(req, res, next)
   })
