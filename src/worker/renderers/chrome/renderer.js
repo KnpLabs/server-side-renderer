@@ -1,4 +1,4 @@
-import { FORMAT_PNG } from '../../../formats'
+import { FORMAT_PDF, FORMAT_PNG } from '../../../formats'
 import { POST_RENDER_SCRIPT_KEY } from '../../scriptProvider'
 import browserRequestHandler from './browserRequestHandler'
 import { formatException } from './../../../logger'
@@ -62,9 +62,15 @@ const renderPageContent = async (configuration, logger, scriptProvider, browserI
     await page.evaluate(postRenderScript)
   }
 
-  // The job result goes through Redis as JSON, so the image is sent base64 encoded.
+  // The job result goes through Redis as JSON, so binary results are sent base64 encoded.
   if (format === FORMAT_PNG) {
     return await page.screenshot({ type: 'png', fullPage: true, encoding: 'base64' })
+  }
+
+  if (format === FORMAT_PDF) {
+    const pdf = await page.pdf({ printBackground: true, preferCSSPageSize: true })
+
+    return Buffer.from(pdf).toString('base64')
   }
 
   return await page.content()

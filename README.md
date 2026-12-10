@@ -10,7 +10,7 @@ Server-side-renderer
 Docker image to server side render dynamic html pages using a browser.
 
 This service exposes a web-service that lets you request the dynamic html
-pages rendering, or a screenshot of them. Html pages are rendered using a
+pages rendering, or a screenshot or a PDF of them. Html pages are rendered using a
 headless browser (at the moment only Chrome is supported).
 
 This service is scalable and you can add as many replicas as you want in order
@@ -70,7 +70,7 @@ The `/render` endpoint takes the following query parameters:
 | Parameter | Required | Description |
 | --------- | -------- | ----------- |
 | `url`     | yes      | The page to render. |
-| `format`  | no       | `html` (default) returns the rendered HTML. `png` returns a full page screenshot as `image/png`, or a `422` when the page is too tall for Chrome to capture. |
+| `format`  | no       | `html` (default) returns the rendered HTML. `png` returns a full page screenshot as `image/png`, or a `422` when the page is too tall for Chrome to capture. `pdf` returns the page printed as `application/pdf`, with its backgrounds and the page size set by its CSS (`@page`), Letter otherwise. |
 
 ### Docker Compose usage
 

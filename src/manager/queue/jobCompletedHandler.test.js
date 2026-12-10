@@ -43,6 +43,24 @@ describe('manager :: queue :: jobCompletedHandler', () => {
     expect(requestRegistryMock.complete).toHaveBeenCalledWith('job-id', Buffer.from('image'))
   })
 
+  it(`completes a pdf job with the decoded document`, () => {
+    const resMock = { type: jest.fn() }
+    const requestRegistryMock = {
+      has: jest.fn(() => true),
+      get: jest.fn(() => ({
+        req: { query: { url: 'http://nginx/static.html', format: 'pdf' } },
+        res: resMock,
+        queuedAt: Date.now() - 1000,
+      })),
+      complete: jest.fn(),
+    }
+
+    jobCompletedHandler({ info: jest.fn() }, requestRegistryMock)('job-id', '"JVBERi0="')
+
+    expect(resMock.type).toHaveBeenCalledWith('pdf')
+    expect(requestRegistryMock.complete).toHaveBeenCalledWith('job-id', Buffer.from('%PDF-'))
+  })
+
   it(`skips a job completion if it's not present in the request queue`, () => {
     const requestRegistryMock = {
       has: jest.fn(() => false),

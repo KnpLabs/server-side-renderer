@@ -55,7 +55,7 @@ describe('manager :: http-server :: middlewares :: render', () => {
     )
 
     expect(res.status).toHaveBeenCalledWith(400)
-    expect(res.end).toHaveBeenCalledWith('Unsupported format "gif". Expected one of html, png.')
+    expect(res.end).toHaveBeenCalledWith('Unsupported format "gif". Expected one of html, png, pdf.')
     expect(requestRegistryMock.add).not.toHaveBeenCalled()
     expect(queueMock.add).not.toHaveBeenCalled()
   })

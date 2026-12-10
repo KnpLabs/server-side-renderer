@@ -185,6 +185,15 @@ describe('e2e :: render', () => {
     expect(res.status).toBe(422)
   })
 
+  it(`asserts that a pdf is returned when the pdf format is requested`, async () => {
+    const res = await fetch(`http://manager:8080/render?url=http://nginx/static.html&format=pdf`)
+    const content = Buffer.from(await res.arrayBuffer())
+
+    expect(res.status).toBe(200)
+    expect(res.headers.get('content-type')).toBe('application/pdf')
+    expect(content.subarray(0, 5).toString()).toBe('%PDF-')
+  })
+
   it(`asserts that a bad request is returned when the format is not supported`, async () => {
     const res = await fetch(`http://manager:8080/render?url=http://nginx/static.html&format=gif`)
 
