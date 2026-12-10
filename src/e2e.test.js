@@ -1,5 +1,4 @@
 import createQueue, { DEFAULT_JOB_OPTIONS, JOB_NAME } from './queue'
-import fetch from 'node-fetch'
 
 const trimStringForComparison = str => str.replace(/^[\s]+|[\s]+$/gm, '').replace(/\n/g, '')
 

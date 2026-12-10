@@ -1,4 +1,3 @@
-import fetch from 'node-fetch'
 import initHealthServer from './server'
 
 const configuration = {

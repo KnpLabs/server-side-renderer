@@ -8,8 +8,7 @@
     "express": "^5.3.0",
     "ioredis": "^6.1.1",
     "puppeteer": "^26.0.0",
-    "tree-kill": "^1.2.2",
-    "uuid": "^14.0.3"
+    "tree-kill": "^1.2.2"
   },
   "devDependencies": {
     "@babel/cli": "^8.1.5",
@@ -23,7 +22,6 @@
     "eslint-plugin-jest": "^29.17.2",
     "globals": "^17.15.0",
     "jest": "^30.5.2",
-    "node-fetch": "^2",
     "nodemon": "^3.1.14"
   },
   "scripts": {

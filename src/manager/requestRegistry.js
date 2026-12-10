@@ -1,4 +1,4 @@
-import { v4 as uuidv4 } from 'uuid'
+import { randomUUID } from 'node:crypto'
 
 export default () => ({
   _requests: {},
@@ -17,7 +17,7 @@ export default () => ({
   },
 
   add: function (req, res, next) {
-    const id = uuidv4()
+    const id = randomUUID()
 
     this._requests[id] = { req, res, next, queuedAt: Date.now() }
 
