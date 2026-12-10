@@ -26,9 +26,7 @@ updates:
       interval: daily
       time: '00:00'
   - package-ecosystem: github-actions
-    directories:
-      - /
-      - /.github/actions/*
+    directory: /
     labels:
       - dependencies
     schedule:
