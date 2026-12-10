@@ -1,6 +1,17 @@
 import { resolveDuration } from './utils'
 
-const resolveStatusCodeFromError = error => /timeout|timed out/i.test(error) ? 504 : 500
+const resolveStatusCodeFromError = error => {
+  if (/timeout|timed out/i.test(error)) {
+    return 504
+  }
+
+  // Chrome cannot take a full page screenshot of a page this tall.
+  if (/page is too large/i.test(error)) {
+    return 422
+  }
+
+  return 500
+}
 
 // The job itself is already gone from Redis (see DEFAULT_JOB_OPTIONS), so
 // everything comes from the event and the request registry.

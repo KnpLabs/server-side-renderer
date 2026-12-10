@@ -70,7 +70,7 @@ The `/render` endpoint takes the following query parameters:
 | Parameter | Required | Description |
 | --------- | -------- | ----------- |
 | `url`     | yes      | The page to render. |
-| `format`  | no       | `html` (default) returns the rendered HTML. `png` returns a full page screenshot as `image/png`. |
+| `format`  | no       | `html` (default) returns the rendered HTML. `png` returns a full page screenshot as `image/png`, or a `422` when the page is too tall for Chrome to capture. |
 
 ### Docker Compose usage
 

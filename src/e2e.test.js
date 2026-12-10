@@ -179,6 +179,12 @@ describe('e2e :: render', () => {
     expect(content.subarray(0, 8)).toEqual(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))
   })
 
+  it(`asserts that an unprocessable entity is returned when the page is too large for a screenshot`, async () => {
+    const res = await fetch(`http://manager:8080/render?url=http://nginx/tall.html&format=png`)
+
+    expect(res.status).toBe(422)
+  })
+
   it(`asserts that a bad request is returned when the format is not supported`, async () => {
     const res = await fetch(`http://manager:8080/render?url=http://nginx/static.html&format=gif`)
 

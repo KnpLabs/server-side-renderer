@@ -39,6 +39,19 @@ describe('manager :: queue :: jobFailedHandler', () => {
     expect(loggerMock.error).toHaveBeenCalledWith(expect.stringMatching(/^job-id http:\/\/nginx\/static\.html 504 /))
   })
 
+  it(`completes a job whose page is too large for a screenshot`, () => {
+    const loggerMock = {
+      error: jest.fn(),
+    }
+    const requestRegistryMock = createRequestRegistryMock()
+
+    jobFailedHandler(loggerMock, requestRegistryMock)('job-id', 'Protocol error (Page.captureScreenshot): Page is too large.')
+
+    expect(requestRegistryMock.fail).toHaveBeenCalledTimes(1)
+    expect(requestRegistryMock.fail).toHaveBeenCalledWith('job-id', 422)
+    expect(loggerMock.error).toHaveBeenCalledWith(expect.stringMatching(/^job-id http:\/\/nginx\/static\.html 422 /))
+  })
+
   it(`skips an unsuccessful job completion if it's not present in the request queue`, () => {
     const requestRegistryMock = {
       has: jest.fn(() => false),
