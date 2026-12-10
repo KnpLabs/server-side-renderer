@@ -24,14 +24,13 @@ describe('app', () => {
       },
     }
     const logger = {}
-    const queue = {}
 
-    initApp(configuration, {}, {})
+    initApp(configuration, {})
 
     expect(initManager).toHaveBeenCalledTimes(1)
-    expect(initManager).toHaveBeenCalledWith(configuration, logger, queue)
+    expect(initManager).toHaveBeenCalledWith(configuration, logger)
     expect(initWorker).toHaveBeenCalledTimes(1)
-    expect(initWorker).toHaveBeenCalledWith(configuration, logger, queue)
+    expect(initWorker).toHaveBeenCalledWith(configuration, logger)
     expect(setupProcessHandlers).toHaveBeenCalledTimes(1)
   })
 
@@ -45,12 +44,11 @@ describe('app', () => {
       },
     }
     const logger = {}
-    const queue = {}
 
-    initApp(configuration, {}, {})
+    initApp(configuration, {})
 
     expect(initManager).toHaveBeenCalledTimes(1)
-    expect(initManager).toHaveBeenCalledWith(configuration, logger, queue)
+    expect(initManager).toHaveBeenCalledWith(configuration, logger)
     expect(initWorker).toHaveBeenCalledTimes(0)
     expect(setupProcessHandlers).toHaveBeenCalledTimes(1)
   })
@@ -65,13 +63,12 @@ describe('app', () => {
       },
     }
     const logger = {}
-    const queue = {}
 
-    initApp(configuration, {}, {})
+    initApp(configuration, {})
 
     expect(initManager).toHaveBeenCalledTimes(0)
     expect(initWorker).toHaveBeenCalledTimes(1)
-    expect(initWorker).toHaveBeenCalledWith(configuration, logger, queue)
+    expect(initWorker).toHaveBeenCalledWith(configuration, logger)
     expect(setupProcessHandlers).toHaveBeenCalledTimes(1)
   })
 
@@ -89,7 +86,7 @@ describe('app', () => {
     initManager.mockReturnValueOnce(shutdownManager)
     initWorker.mockReturnValueOnce(shutdownWorker)
 
-    initApp(configuration, {}, {})
+    initApp(configuration, {})
 
     const [[, shutdownFunction]] = setupProcessHandlers.mock.calls
     await shutdownFunction()

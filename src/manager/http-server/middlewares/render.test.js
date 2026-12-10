@@ -74,7 +74,8 @@ describe('manager :: http-server :: middlewares :: render', () => {
     )
 
     expect(queueMock.add).toHaveBeenCalledWith(
-      { url: 'http://nginx/static.html', format: 'png', queuedAt: expect.any(Number) },
+      'render',
+      { url: 'http://nginx/static.html', format: 'png', queuedAt: expect.any(Number), timeout: 30000 },
       expect.objectContaining({ jobId: 'job-id' }),
     )
   })
@@ -92,8 +93,9 @@ describe('manager :: http-server :: middlewares :: render', () => {
 
     expect(requestRegistryMock.add).toHaveBeenCalledWith(req, expect.any(Object), expect.any(Function))
     expect(queueMock.add).toHaveBeenCalledWith(
-      { url: 'http://nginx/static.html', format: 'html', queuedAt: expect.any(Number) },
-      expect.objectContaining({ jobId: 'job-id', timeout: 30000, removeOnComplete: true, removeOnFail: true }),
+      'render',
+      { url: 'http://nginx/static.html', format: 'html', queuedAt: expect.any(Number), timeout: 30000 },
+      expect.objectContaining({ jobId: 'job-id', removeOnComplete: true, removeOnFail: true }),
     )
     expect(jobMock.remove).not.toHaveBeenCalled()
   })

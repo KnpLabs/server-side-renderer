@@ -38,6 +38,11 @@ Jobs left waiting by a crashed manager are dropped without rendering when a
 worker picks them up after `QUEUE_JOB_STALE_TIMEOUT`, so they stay in Redis as
 long as no worker runs.
 
+The queue lives under the `bullmq:` Redis key prefix since 2.0. Replicas of 1.x
+(Bull, `bull:` prefix) never pick up its jobs, so a rolling update from 1.x
+works as long as every version keeps at least one worker running: each version
+renders the jobs its own managers queued.
+
 ### Workers
 
 Workers are responsible to render requested pages regularly polling for

@@ -1,4 +1,4 @@
-import createQueue, { DEFAULT_JOB_OPTIONS } from './queue'
+import createQueue, { DEFAULT_JOB_OPTIONS, JOB_NAME } from './queue'
 import fetch from 'node-fetch'
 
 const trimStringForComparison = str => str.replace(/^[\s]+|[\s]+$/gm, '').replace(/\n/g, '')
@@ -27,13 +27,13 @@ describe('e2e :: orphan jobs', () => {
   afterAll(() => queue.close())
 
   it(`asserts that a rendered orphan job is removed from the queue`, async () => {
-    const job = await queue.add({ url: 'http://nginx/static.html', queuedAt: Date.now() }, DEFAULT_JOB_OPTIONS)
+    const job = await queue.add(JOB_NAME, { url: 'http://nginx/static.html', queuedAt: Date.now() }, DEFAULT_JOB_OPTIONS)
 
     await expect(waitForJobRemoval(queue, job.id)).resolves.toBeUndefined()
   }, 15000)
 
   it(`asserts that a stale orphan job is removed from the queue`, async () => {
-    const job = await queue.add({ url: 'http://nginx/static.html', queuedAt: Date.now() - 60000 }, DEFAULT_JOB_OPTIONS)
+    const job = await queue.add(JOB_NAME, { url: 'http://nginx/static.html', queuedAt: Date.now() - 60000 }, DEFAULT_JOB_OPTIONS)
 
     await expect(waitForJobRemoval(queue, job.id)).resolves.toBeUndefined()
   }, 15000)

@@ -16,7 +16,7 @@ describe('manager :: queue :: jobFailedHandler', () => {
     }
     const requestRegistryMock = createRequestRegistryMock()
 
-    jobFailedHandler(loggerMock, requestRegistryMock)('job-id', 'job-error')
+    jobFailedHandler(loggerMock, requestRegistryMock)({ jobId: 'job-id', failedReason: 'job-error' })
 
     expect(requestRegistryMock.has).toHaveBeenCalledTimes(1)
     expect(requestRegistryMock.has).toHaveBeenCalledWith('job-id')
@@ -32,7 +32,7 @@ describe('manager :: queue :: jobFailedHandler', () => {
     }
     const requestRegistryMock = createRequestRegistryMock()
 
-    jobFailedHandler(loggerMock, requestRegistryMock)('job-id', 'job-timeout-error')
+    jobFailedHandler(loggerMock, requestRegistryMock)({ jobId: 'job-id', failedReason: 'job-timeout-error' })
 
     expect(requestRegistryMock.fail).toHaveBeenCalledTimes(1)
     expect(requestRegistryMock.fail).toHaveBeenCalledWith('job-id', 504)
@@ -45,7 +45,10 @@ describe('manager :: queue :: jobFailedHandler', () => {
     }
     const requestRegistryMock = createRequestRegistryMock()
 
-    jobFailedHandler(loggerMock, requestRegistryMock)('job-id', 'Protocol error (Page.captureScreenshot): Page is too large.')
+    jobFailedHandler(loggerMock, requestRegistryMock)({
+      jobId: 'job-id',
+      failedReason: 'Protocol error (Page.captureScreenshot): Page is too large.',
+    })
 
     expect(requestRegistryMock.fail).toHaveBeenCalledTimes(1)
     expect(requestRegistryMock.fail).toHaveBeenCalledWith('job-id', 422)
@@ -58,7 +61,7 @@ describe('manager :: queue :: jobFailedHandler', () => {
       fail: jest.fn(),
     }
 
-    jobFailedHandler({}, requestRegistryMock)('job-id', 'job-error')
+    jobFailedHandler({}, requestRegistryMock)({ jobId: 'job-id', failedReason: 'job-error' })
 
     expect(requestRegistryMock.has).toHaveBeenCalledTimes(1)
     expect(requestRegistryMock.has).toHaveBeenCalledWith('job-id')

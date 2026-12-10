@@ -15,7 +15,7 @@ describe('manager :: queue :: jobCompletedHandler', () => {
       complete: jest.fn(),
     }
 
-    jobCompletedHandler(loggerMock, requestRegistryMock)('job-id', '"job-result"')
+    jobCompletedHandler(loggerMock, requestRegistryMock)({ jobId: 'job-id', returnvalue: 'job-result' })
 
     expect(requestRegistryMock.has).toHaveBeenCalledTimes(1)
     expect(requestRegistryMock.has).toHaveBeenCalledWith('job-id')
@@ -37,7 +37,7 @@ describe('manager :: queue :: jobCompletedHandler', () => {
       complete: jest.fn(),
     }
 
-    jobCompletedHandler({ info: jest.fn() }, requestRegistryMock)('job-id', '"aW1hZ2U="')
+    jobCompletedHandler({ info: jest.fn() }, requestRegistryMock)({ jobId: 'job-id', returnvalue: 'aW1hZ2U=' })
 
     expect(resMock.type).toHaveBeenCalledWith('png')
     expect(requestRegistryMock.complete).toHaveBeenCalledWith('job-id', Buffer.from('image'))
@@ -55,7 +55,7 @@ describe('manager :: queue :: jobCompletedHandler', () => {
       complete: jest.fn(),
     }
 
-    jobCompletedHandler({ info: jest.fn() }, requestRegistryMock)('job-id', '"JVBERi0="')
+    jobCompletedHandler({ info: jest.fn() }, requestRegistryMock)({ jobId: 'job-id', returnvalue: 'JVBERi0=' })
 
     expect(resMock.type).toHaveBeenCalledWith('pdf')
     expect(requestRegistryMock.complete).toHaveBeenCalledWith('job-id', Buffer.from('%PDF-'))
@@ -67,7 +67,7 @@ describe('manager :: queue :: jobCompletedHandler', () => {
       complete: jest.fn(),
     }
 
-    jobCompletedHandler({}, requestRegistryMock)('job-id', 'job-result')
+    jobCompletedHandler({}, requestRegistryMock)({ jobId: 'job-id', returnvalue: 'job-result' })
 
     expect(requestRegistryMock.has).toHaveBeenCalledTimes(1)
     expect(requestRegistryMock.has).toHaveBeenCalledWith('job-id')

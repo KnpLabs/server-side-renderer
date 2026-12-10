@@ -15,15 +15,15 @@ const resolveStatusCodeFromError = error => {
 
 // The job itself is already gone from Redis (see DEFAULT_JOB_OPTIONS), so
 // everything comes from the event and the request registry.
-export default (logger, requestRegistry) => (jobId, error) => {
+export default (logger, requestRegistry) => ({ jobId, failedReason }) => {
   if (!requestRegistry.has(jobId)) {
     return
   }
 
   const { req, queuedAt } = requestRegistry.get(jobId)
-  const status = resolveStatusCodeFromError(error)
+  const status = resolveStatusCodeFromError(failedReason)
 
   requestRegistry.fail(jobId, status)
 
-  logger.error(`${jobId} ${req.query.url} ${status} ${resolveDuration(queuedAt)} ${error}`)
+  logger.error(`${jobId} ${req.query.url} ${status} ${resolveDuration(queuedAt)} ${failedReason}`)
 }

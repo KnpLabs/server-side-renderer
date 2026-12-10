@@ -1,18 +1,19 @@
+import { DEFAULT_JOB_OPTIONS, JOB_NAME } from '../../../queue'
 import { FORMATS, FORMAT_HTML } from '../../../formats'
-import { DEFAULT_JOB_OPTIONS } from '../../../queue'
 import { formatException } from '../../../logger'
 
 const queueRender = (configuration, logger, queue, requestRegistry, format) => async (req, res, next) => {
   const jobId = requestRegistry.add(req, res, next)
 
   try {
-    const job = await queue.add({
+    const job = await queue.add(JOB_NAME, {
       url: req.query.url,
       format,
       queuedAt: Date.now(),
+      // BullMQ has no job timeout option: the worker applies this one.
+      timeout: configuration.queue.job.timeout,
     }, {
       ...DEFAULT_JOB_OPTIONS,
-      timeout: configuration.queue.job.timeout,
       jobId,
     })
 

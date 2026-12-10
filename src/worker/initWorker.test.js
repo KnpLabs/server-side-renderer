@@ -1,26 +1,34 @@
+import { createWorker, logQueueErrors } from '../queue'
 import initWorker from './initWorker'
+
+jest.mock('../queue')
 
 describe('worker :: initWorker', () => {
   it(`initializes a worker`, async () => {
-    const configuration = {}
+    const configuration = {
+      queue: {
+        redis_dsn: 'redis://redis:6379',
+      },
+    }
     const loggerMock = {
       debug: () => {},
     }
-    const queueMock = {
-      process: jest.fn(),
+    const workerMock = {
       close: jest.fn(),
     }
+    createWorker.mockReturnValueOnce(workerMock)
 
-    const gracefulShutdownWorkerFunction = initWorker(configuration, loggerMock, queueMock)
+    const gracefulShutdownWorkerFunction = initWorker(configuration, loggerMock)
 
     expect(gracefulShutdownWorkerFunction).toEqual(expect.any(Function))
-    expect(queueMock.process).toHaveBeenCalledTimes(1)
-    expect(queueMock.process).toHaveBeenCalledWith(1, expect.any(Function))
+    expect(createWorker).toHaveBeenCalledTimes(1)
+    expect(createWorker).toHaveBeenCalledWith('redis://redis:6379', expect.any(Function))
+    expect(logQueueErrors).toHaveBeenCalledWith(loggerMock, workerMock)
 
-    expect(queueMock.close).toHaveBeenCalledTimes(0)
+    expect(workerMock.close).toHaveBeenCalledTimes(0)
 
     await gracefulShutdownWorkerFunction()
 
-    expect(queueMock.close).toHaveBeenCalledTimes(1)
+    expect(workerMock.close).toHaveBeenCalledTimes(1)
   })
 })

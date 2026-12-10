@@ -1,10 +1,16 @@
+import { createWorker, logQueueErrors } from '../queue'
 import createScriptProvider from './scriptProvider'
 import queueProcessHandler from './queue/processHandler'
 
-export default (configuration, logger, queue) => {
+export default (configuration, logger) => {
   logger.debug('Initializing worker.')
 
-  queue.process(1, queueProcessHandler(configuration, logger, createScriptProvider()))
+  const worker = createWorker(
+    configuration.queue.redis_dsn,
+    queueProcessHandler(configuration, logger, createScriptProvider()),
+  )
+
+  logQueueErrors(logger, worker)
 
   logger.debug('Worker initialized.')
 
@@ -12,6 +18,6 @@ export default (configuration, logger, queue) => {
   return async () => {
     logger.debug('Gracefully shutting down worker')
 
-    await queue.close()
+    await worker.close()
   }
 }
