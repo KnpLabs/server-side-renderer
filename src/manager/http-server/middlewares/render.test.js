@@ -22,7 +22,6 @@ const createResponseMock = () => {
   return res
 }
 
-// resolveRenderHandler :: (Logger, Queue, RequestRegistry) -> Function
 const resolveRenderHandler = (logger, queue, requestRegistry) => {
   const app = { get: jest.fn() }
 

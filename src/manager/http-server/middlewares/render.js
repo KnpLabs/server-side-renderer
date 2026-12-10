@@ -1,8 +1,6 @@
 import { DEFAULT_JOB_OPTIONS } from '../../../queue'
 import { formatException } from '../../../logger'
-import { isNil } from 'ramda'
 
-// queueRender :: (Configuration, Logger, Queue, RequestRegistry) -> (Request, Response, Next) -> Promise
 const queueRender = (configuration, logger, queue, requestRegistry) => async (req, res, next) => {
   const jobId = requestRegistry.add(req, res, next)
 
@@ -28,12 +26,11 @@ const queueRender = (configuration, logger, queue, requestRegistry) => async (re
   }
 }
 
-// default :: (Configuration, Logger, Queue, RequestRegistry) -> Express.app -> Express.app
 export default (configuration, logger, queue, requestRegistry) => app =>
   app.get('/render', (req, res, next) => {
     logger.debug(`Render request for url "${req.query.url}" started.`)
 
-    if (isNil(req.query?.url)) {
+    if (req.query?.url == null) {
       return res.status(400).end('Missing url query parameter.')
     }
 

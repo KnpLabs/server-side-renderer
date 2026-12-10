@@ -3,10 +3,8 @@ import initHttpServer from './http-server'
 import queueJobCompletedHandler from './queue/jobCompletedHandler'
 import queueJobFailedHandler from './queue/jobFailedHandler'
 
-// SERVICE_UNAVAILABLE :: Integer
 const SERVICE_UNAVAILABLE = 503
 
-// abortPendingRequests :: (Logger, Queue, RequestRegistry) -> Promise
 // Answers the requests still waiting for a render and removes their jobs from
 // the queue, so no worker renders a page nobody waits for anymore. A job a
 // worker already took is locked and can't be removed: it is deleted from
@@ -25,7 +23,6 @@ const abortPendingRequests = (logger, queue, requestRegistry) => Promise.all(
   }),
 )
 
-// initManager :: (Configuration, Logger, Queue) -> Function
 export default (configuration, logger, queue) => {
   logger.debug('Initializing manager.')
 

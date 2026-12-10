@@ -18,5 +18,4 @@ export const DEFAULT_JOB_OPTIONS = {
   removeOnFail: true,
 }
 
-// createQueue :: (String, Object) -> Queue
 export default (redisDsn, options = {}) => new Bull('request-queue', redisDsn, { ...DEFAULT_QUEUE_OPTIONS, ...options })

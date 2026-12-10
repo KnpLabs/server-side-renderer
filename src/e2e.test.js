@@ -3,7 +3,6 @@ import fetch from 'node-fetch'
 
 const trimStringForComparison = str => str.replace(/^[\s]+|[\s]+$/gm, '').replace(/\n/g, '')
 
-// waitForJobRemoval :: (Queue, String) -> Promise
 const waitForJobRemoval = async (queue, jobId, timeout = 10000) => {
   const deadline = Date.now() + timeout
 

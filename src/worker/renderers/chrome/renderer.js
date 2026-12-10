@@ -3,7 +3,6 @@ import browserRequestHandler from './browserRequestHandler'
 import { formatException } from './../../../logger'
 import getBrowserProvider from './browserProvider'
 
-// renderPageContent :: (Configuration, Logger, ScriptProvier, BrowserInstance, String) -> RenderedPage
 const renderPageContent = async (configuration, logger, scriptProvider, browserInstance, url) => {
   const page = await browserInstance.newPage()
 
@@ -65,7 +64,6 @@ const renderPageContent = async (configuration, logger, scriptProvider, browserI
   return await page.content()
 }
 
-// render :: (Configuration, Logger, ScriptProvider) -> String
 export default (configuration, logger, scriptProvider) => async url => {
   const browserProvider = getBrowserProvider(configuration, logger)
   const browserInstance = await browserProvider.getInstance()
