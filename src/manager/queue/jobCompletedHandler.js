@@ -1,16 +1,21 @@
+import { BINARY_FORMATS } from '../../formats'
 import { resolveDuration } from './utils'
 
-// jobCompletedHandler :: (Logger, RequestRegistry) -> Function
 // The job itself is already gone from Redis (see DEFAULT_JOB_OPTIONS), so
 // everything comes from the event and the request registry.
-export default (logger, requestRegistry) => (jobId, result) => {
+export default (logger, requestRegistry) => ({ jobId, returnvalue }) => {
   if (!requestRegistry.has(jobId)) {
     return
   }
 
-  const { req, queuedAt } = requestRegistry.get(jobId)
+  const { req, res, queuedAt } = requestRegistry.get(jobId)
 
-  requestRegistry.complete(jobId, JSON.parse(result))
+  if (BINARY_FORMATS.includes(req.query.format)) {
+    res.type(req.query.format)
+    requestRegistry.complete(jobId, Buffer.from(returnvalue, 'base64'))
+  } else {
+    requestRegistry.complete(jobId, returnvalue)
+  }
 
   logger.info(`${jobId} ${req.query.url} 200 ${resolveDuration(queuedAt)}`)
 }

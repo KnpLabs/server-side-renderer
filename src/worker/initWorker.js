@@ -1,19 +1,28 @@
-import { call, pipe, tap } from 'ramda'
+import { createWorker, logQueueErrors, pingRedis } from '../queue'
 import createScriptProvider from './scriptProvider'
 import queueProcessHandler from './queue/processHandler'
 
-// initWorker :: (Configuration, Logger, Queue) -> Function
-export default (configuration, logger, queue) => call(pipe(
-  tap(() => logger.debug('Initializing worker.')),
-  tap(pipe(
-    () => createScriptProvider(),
-    scriptProvider => queue.process(1, queueProcessHandler(configuration, logger, scriptProvider)),
-  )),
-  tap(() => logger.debug('Worker initialized.')),
-  // Returns a function to be used to gracefully shutdown the worker
-  () => async () => {
+export default (configuration, logger) => {
+  logger.debug('Initializing worker.')
+
+  const worker = createWorker(
+    configuration.queue.redis_dsn,
+    queueProcessHandler(configuration, logger, createScriptProvider()),
+  )
+
+  logQueueErrors(logger, worker)
+
+  logger.debug('Worker initialized.')
+
+  // Healthy while the worker takes jobs from the queue and Redis answers.
+  const isHealthy = async () => worker.isRunning() && await pingRedis(worker)
+
+  // Gracefully shuts the worker down.
+  const shutdown = async () => {
     logger.debug('Gracefully shutting down worker')
 
-    await queue.close()
-  },
-))
+    await worker.close()
+  }
+
+  return { isHealthy, shutdown }
+}

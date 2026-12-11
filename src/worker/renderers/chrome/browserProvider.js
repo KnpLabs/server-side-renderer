@@ -1,15 +1,6 @@
 import puppeteer from 'puppeteer'
 import treekill from 'tree-kill'
 
-/**
- * @type BrowserProvider = {
- *     getInstance() :: () -> Puppeteer.Browser,
- *     cleanupInstance :: () -> _,
- * }
- *
- * @type BrowserInstance = Puppeteer.Browser
- */
-
 const isProcessRunning = browserProcess =>
   browserProcess
   && browserProcess.pid
@@ -38,7 +29,6 @@ const logCleanupError = (logger, message, error) => {
   }
 }
 
-// getBrowserProvider :: (Configuration, Logger) -> BrowserProvider
 export default (configuration, logger) => ({
   _logger: logger,
   _instance: null,

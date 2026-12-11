@@ -111,6 +111,86 @@ describe('worker :: renderer', () => {
     expect(pageMock.evaluate).not.toHaveBeenCalled()
   })
 
+  it(`takes a base64 encoded full page screenshot when the format is png`, async () => {
+    const configuration = {
+      worker: {
+        renderer: {
+          timeout: 20000,
+          authorized_request_domains: [
+            '*',
+          ],
+          authorized_request_resources: [
+            '*',
+          ],
+          redirections: [],
+        },
+      },
+    }
+
+    const scriptProviderMock = {
+      get: jest.fn(() => null),
+    }
+    const pageMock = {
+      setRequestInterception: jest.fn(),
+      on: jest.fn(),
+      goto: jest.fn(),
+      content: jest.fn(),
+      screenshot: jest.fn(() => Promise.resolve('iVBORw0KGgo=')),
+      evaluate: jest.fn(),
+    }
+
+    getBrowserProvider.mockReturnValueOnce(({
+      getInstance: () => Promise.resolve({
+        newPage: () => Promise.resolve(pageMock),
+      }),
+      cleanup: jest.fn(),
+    }))
+
+    expect(await render(configuration, {}, scriptProviderMock)('https://nginx/static.html', 'png')).toBe('iVBORw0KGgo=')
+    expect(pageMock.screenshot).toHaveBeenCalledWith({ type: 'png', fullPage: true, encoding: 'base64' })
+    expect(pageMock.content).not.toHaveBeenCalled()
+  })
+
+  it(`prints a base64 encoded pdf when the format is pdf`, async () => {
+    const configuration = {
+      worker: {
+        renderer: {
+          timeout: 20000,
+          authorized_request_domains: [
+            '*',
+          ],
+          authorized_request_resources: [
+            '*',
+          ],
+          redirections: [],
+        },
+      },
+    }
+
+    const scriptProviderMock = {
+      get: jest.fn(() => null),
+    }
+    const pageMock = {
+      setRequestInterception: jest.fn(),
+      on: jest.fn(),
+      goto: jest.fn(),
+      content: jest.fn(),
+      pdf: jest.fn(() => Promise.resolve(new Uint8Array(Buffer.from('%PDF-')))),
+      evaluate: jest.fn(),
+    }
+
+    getBrowserProvider.mockReturnValueOnce(({
+      getInstance: () => Promise.resolve({
+        newPage: () => Promise.resolve(pageMock),
+      }),
+      cleanup: jest.fn(),
+    }))
+
+    expect(await render(configuration, {}, scriptProviderMock)('https://nginx/static.html', 'pdf')).toBe('JVBERi0=')
+    expect(pageMock.pdf).toHaveBeenCalledWith({ printBackground: true, preferCSSPageSize: true })
+    expect(pageMock.content).not.toHaveBeenCalled()
+  })
+
   it(`waits for browser cleanup before resolving the render`, async () => {
     const configuration = {
       worker: {

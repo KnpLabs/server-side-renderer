@@ -10,8 +10,8 @@ Server-side-renderer
 Docker image to server side render dynamic html pages using a browser.
 
 This service exposes a web-service that lets you request the dynamic html
-pages rendering. Html pages are rendered using a headless browser (at the
-moment only Chrome is supported).
+pages rendering, or a screenshot or a PDF of them. Html pages are rendered using a
+headless browser (at the moment only Chrome is supported).
 
 This service is scalable and you can add as many replicas as you want in order
 to support a high number of requests. Every replica manages one request at a
@@ -37,6 +37,11 @@ its pending requests with a `503` and removes the jobs no worker took yet.
 Jobs left waiting by a crashed manager are dropped without rendering when a
 worker picks them up after `QUEUE_JOB_STALE_TIMEOUT`, so they stay in Redis as
 long as no worker runs.
+
+The queue lives under the `bullmq:` Redis key prefix since 2.0. Replicas of 1.x
+(Bull, `bull:` prefix) never pick up its jobs, so a rolling update from 1.x
+works as long as every version keeps at least one worker running: each version
+renders the jobs its own managers queued.
 
 ### Workers
 
@@ -64,6 +69,13 @@ docker run --name my-server-side-renderer -e "QUEUE_REDIS_DSN=redis://my-redis-h
 ```
 
 After that you should be able to access the service via `http://localhost/render?url=https://your-website.com/your-dynamic-page`.
+
+The `/render` endpoint takes the following query parameters:
+
+| Parameter | Required | Description |
+| --------- | -------- | ----------- |
+| `url`     | yes      | The page to render. |
+| `format`  | no       | `html` (default) returns the rendered HTML. `png` returns a full page screenshot as `image/png`, or a `422` when the page is too tall for Chrome to capture. `pdf` returns the page printed as `application/pdf`, with its backgrounds and the page size set by its CSS (`@page`), Letter otherwise. |
 
 ### Docker Compose usage
 
@@ -138,8 +150,8 @@ docker compose up -d --scale worker=4
 After that you should be able to access the service via `http://localhost/render?url=https://your-website.com/your-dynamic-page`.
 
 `--scale` sets the total number of replicas, not the number to add: run the
-same command with another number to scale up or down. Workers run no HTTP
-server and expose no port, so any number of them can run on the same host.
+same command with another number to scale up or down. Workers publish no
+port, so any number of them can run on the same host.
 
 Requests beyond the number of free workers wait in the queue. Size the workers
 with these two settings in mind:
@@ -239,6 +251,26 @@ whether a page came from the cache (`HIT`) or was rendered (`MISS`). nginx
 looks up the managers when it starts: restart the `cache` service after
 changing the number of managers.
 
+### Health check
+
+Every replica, whatever its roles, serves `GET /health` on port `8081`
+(`HEALTH_HTTP_SERVER_PORT`). It answers `200` when each enabled role is
+healthy and `503` otherwise, with the status of each role, e.g.
+`{"manager":"ok","worker":"unhealthy"}`:
+
+- manager: its web-server accepts connections and Redis answers a `PING`
+  within 2 seconds;
+- worker: it takes jobs from the queue and Redis answers a `PING` within 2
+  seconds.
+
+The image's `HEALTHCHECK` calls this endpoint every 30 seconds, from inside the
+container, so the port doesn't need to be published. After 3 failed checks in a
+row the container is marked `unhealthy`, and Docker Swarm replaces it. Docker
+Compose only reports it in `docker compose ps`, it doesn't restart it.
+
+While Redis is unreachable every replica is unhealthy, so Swarm keeps replacing
+them until Redis is back.
+
 ## Configuration
 
 Service configuration is entirely done via environment variables.
@@ -250,6 +282,8 @@ Service configuration is entirely done via environment variables.
 | `QUEUE_REDIS_DSN`                              |     *     | Redis queue DSN.                                                                                             |
 | `QUEUE_JOB_STALE_TIMEOUT`                      |           | Defines how many milliseconds a job can stay in the queue without being picked by a worker. Default `10000`. |
 | `QUEUE_JOB_TIMEOUT`                            |           | Defines how many milliseconds a job can take to complete after being picked by a worker. Default `30000`.    |
+|                                                |           |                                                                                                              |
+| `HEALTH_HTTP_SERVER_PORT`                      |           | Health check web-server port (see [Health check](#health-check)). Default `8081`.                            |
 |                                                |           |                                                                                                              |
 | `MANAGER_ENABLED`                              |           | Enables or disables the manager role. Accepted values are `0` (false) and `1` (true). Default `1`.           |
 | `MANAGER_HTTP_SERVER_HOST`                     |           | Manager's web-server host. Default `0.0.0.0`.                                                                |

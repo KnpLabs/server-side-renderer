@@ -16,7 +16,7 @@ describe('manager :: queue :: jobFailedHandler', () => {
     }
     const requestRegistryMock = createRequestRegistryMock()
 
-    jobFailedHandler(loggerMock, requestRegistryMock)('job-id', 'job-error')
+    jobFailedHandler(loggerMock, requestRegistryMock)({ jobId: 'job-id', failedReason: 'job-error' })
 
     expect(requestRegistryMock.has).toHaveBeenCalledTimes(1)
     expect(requestRegistryMock.has).toHaveBeenCalledWith('job-id')
@@ -32,11 +32,27 @@ describe('manager :: queue :: jobFailedHandler', () => {
     }
     const requestRegistryMock = createRequestRegistryMock()
 
-    jobFailedHandler(loggerMock, requestRegistryMock)('job-id', 'job-timeout-error')
+    jobFailedHandler(loggerMock, requestRegistryMock)({ jobId: 'job-id', failedReason: 'job-timeout-error' })
 
     expect(requestRegistryMock.fail).toHaveBeenCalledTimes(1)
     expect(requestRegistryMock.fail).toHaveBeenCalledWith('job-id', 504)
     expect(loggerMock.error).toHaveBeenCalledWith(expect.stringMatching(/^job-id http:\/\/nginx\/static\.html 504 /))
+  })
+
+  it(`completes a job whose page is too large for a screenshot`, () => {
+    const loggerMock = {
+      error: jest.fn(),
+    }
+    const requestRegistryMock = createRequestRegistryMock()
+
+    jobFailedHandler(loggerMock, requestRegistryMock)({
+      jobId: 'job-id',
+      failedReason: 'Protocol error (Page.captureScreenshot): Page is too large.',
+    })
+
+    expect(requestRegistryMock.fail).toHaveBeenCalledTimes(1)
+    expect(requestRegistryMock.fail).toHaveBeenCalledWith('job-id', 422)
+    expect(loggerMock.error).toHaveBeenCalledWith(expect.stringMatching(/^job-id http:\/\/nginx\/static\.html 422 /))
   })
 
   it(`skips an unsuccessful job completion if it's not present in the request queue`, () => {
@@ -45,7 +61,7 @@ describe('manager :: queue :: jobFailedHandler', () => {
       fail: jest.fn(),
     }
 
-    jobFailedHandler({}, requestRegistryMock)('job-id', 'job-error')
+    jobFailedHandler({}, requestRegistryMock)({ jobId: 'job-id', failedReason: 'job-error' })
 
     expect(requestRegistryMock.has).toHaveBeenCalledTimes(1)
     expect(requestRegistryMock.has).toHaveBeenCalledWith('job-id')

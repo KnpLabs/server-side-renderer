@@ -1,24 +1,14 @@
-import { __, includes, isNil, pipe } from 'ramda'
 import fs from 'fs'
 import path from 'path'
 import vm from 'vm'
 
-/**
- * @type ScriptProvider = {
- *     get :: String -> Function|null,
- * }
- */
-
 export const POST_RENDER_SCRIPT_KEY = 'postRender'
 const VALID_SCRIPT_KEYS = [POST_RENDER_SCRIPT_KEY]
 
-// isScriptKeyValid :: String -> Boolean
-const isScriptKeyValid = includes(__, VALID_SCRIPT_KEYS)
+const isScriptKeyValid = key => VALID_SCRIPT_KEYS.includes(key)
 
-// resolveScriptPath :: String -> String
 const resolveScriptPath = key => path.join(process.cwd(), `scripts/${key}.js`)
 
-// readScriptContent :: String -> String|null
 const readScriptContent = scriptPath => {
   try {
     return fs.readFileSync(scriptPath, { encoding: 'utf8', flag: 'r' })
@@ -31,7 +21,6 @@ const readScriptContent = scriptPath => {
   }
 }
 
-// evaluateScript :: String -> Function
 const evaluateScript = scriptContent => {
   const context = vm.createContext({ script: null })
 
@@ -44,15 +33,13 @@ const evaluateScript = scriptContent => {
   return context.script
 }
 
-// resolveScript :: String -> Function|null
 // A missing script, the default, means there is no post render step.
-const resolveScript = pipe(
-  resolveScriptPath,
-  readScriptContent,
-  scriptContent => isNil(scriptContent) ? null : evaluateScript(scriptContent),
-)
+const resolveScript = key => {
+  const scriptContent = readScriptContent(resolveScriptPath(key))
 
-// createScriptProvider :: () -> ScriptProvider
+  return scriptContent === null ? null : evaluateScript(scriptContent)
+}
+
 export default () => ({
   _scripts: {},
 

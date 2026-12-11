@@ -1,10 +1,10 @@
+import { FORMAT_PDF, FORMAT_PNG } from '../../../formats'
 import { POST_RENDER_SCRIPT_KEY } from '../../scriptProvider'
 import browserRequestHandler from './browserRequestHandler'
 import { formatException } from './../../../logger'
 import getBrowserProvider from './browserProvider'
 
-// renderPageContent :: (Configuration, Logger, ScriptProvier, BrowserInstance, String) -> RenderedPage
-const renderPageContent = async (configuration, logger, scriptProvider, browserInstance, url) => {
+const renderPageContent = async (configuration, logger, scriptProvider, browserInstance, url, format) => {
   const page = await browserInstance.newPage()
 
   await page.setRequestInterception(true)
@@ -62,16 +62,26 @@ const renderPageContent = async (configuration, logger, scriptProvider, browserI
     await page.evaluate(postRenderScript)
   }
 
+  // The job result goes through Redis as JSON, so binary results are sent base64 encoded.
+  if (format === FORMAT_PNG) {
+    return await page.screenshot({ type: 'png', fullPage: true, encoding: 'base64' })
+  }
+
+  if (format === FORMAT_PDF) {
+    const pdf = await page.pdf({ printBackground: true, preferCSSPageSize: true })
+
+    return Buffer.from(pdf).toString('base64')
+  }
+
   return await page.content()
 }
 
-// render :: (Configuration, Logger, ScriptProvider) -> String
-export default (configuration, logger, scriptProvider) => async url => {
+export default (configuration, logger, scriptProvider) => async (url, format) => {
   const browserProvider = getBrowserProvider(configuration, logger)
   const browserInstance = await browserProvider.getInstance()
 
   try {
-    return await renderPageContent(configuration, logger, scriptProvider, browserInstance, url)
+    return await renderPageContent(configuration, logger, scriptProvider, browserInstance, url, format)
   } catch (error) {
     logger.error(
       `An error occurred while rendering the url "${url}".`,

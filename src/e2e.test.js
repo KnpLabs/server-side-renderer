@@ -1,9 +1,7 @@
-import createQueue, { DEFAULT_JOB_OPTIONS } from './queue'
-import fetch from 'node-fetch'
+import createQueue, { DEFAULT_JOB_OPTIONS, JOB_NAME } from './queue'
 
 const trimStringForComparison = str => str.replace(/^[\s]+|[\s]+$/gm, '').replace(/\n/g, '')
 
-// waitForJobRemoval :: (Queue, String) -> Promise
 const waitForJobRemoval = async (queue, jobId, timeout = 10000) => {
   const deadline = Date.now() + timeout
 
@@ -28,16 +26,28 @@ describe('e2e :: orphan jobs', () => {
   afterAll(() => queue.close())
 
   it(`asserts that a rendered orphan job is removed from the queue`, async () => {
-    const job = await queue.add({ url: 'http://nginx/static.html', queuedAt: Date.now() }, DEFAULT_JOB_OPTIONS)
+    const job = await queue.add(JOB_NAME, { url: 'http://nginx/static.html', queuedAt: Date.now() }, DEFAULT_JOB_OPTIONS)
 
     await expect(waitForJobRemoval(queue, job.id)).resolves.toBeUndefined()
   }, 15000)
 
   it(`asserts that a stale orphan job is removed from the queue`, async () => {
-    const job = await queue.add({ url: 'http://nginx/static.html', queuedAt: Date.now() - 60000 }, DEFAULT_JOB_OPTIONS)
+    const job = await queue.add(JOB_NAME, { url: 'http://nginx/static.html', queuedAt: Date.now() - 60000 }, DEFAULT_JOB_OPTIONS)
 
     await expect(waitForJobRemoval(queue, job.id)).resolves.toBeUndefined()
   }, 15000)
+})
+
+describe('e2e :: health', () => {
+  it.each([
+    ['manager', { manager: 'ok' }],
+    ['worker', { worker: 'ok' }],
+  ])(`asserts that the %s replica is healthy`, async (host, report) => {
+    const res = await fetch(`http://${host}:8081/health`)
+
+    expect(res.status).toBe(200)
+    await expect(res.json()).resolves.toStrictEqual(report)
+  })
 })
 
 describe('e2e :: render', () => {
@@ -167,6 +177,36 @@ describe('e2e :: render', () => {
 
   it(`asserts that a bad request is returned when url query parameter is missing`, async () => {
     const res = await fetch(`http://manager:8080/render`)
+
+    expect(res.status).toBe(400)
+  })
+
+  it(`asserts that a screenshot is returned when the png format is requested`, async () => {
+    const res = await fetch(`http://manager:8080/render?url=http://nginx/static.html&format=png`)
+    const content = Buffer.from(await res.arrayBuffer())
+
+    expect(res.status).toBe(200)
+    expect(res.headers.get('content-type')).toBe('image/png')
+    expect(content.subarray(0, 8)).toEqual(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))
+  })
+
+  it(`asserts that an unprocessable entity is returned when the page is too large for a screenshot`, async () => {
+    const res = await fetch(`http://manager:8080/render?url=http://nginx/tall.html&format=png`)
+
+    expect(res.status).toBe(422)
+  })
+
+  it(`asserts that a pdf is returned when the pdf format is requested`, async () => {
+    const res = await fetch(`http://manager:8080/render?url=http://nginx/static.html&format=pdf`)
+    const content = Buffer.from(await res.arrayBuffer())
+
+    expect(res.status).toBe(200)
+    expect(res.headers.get('content-type')).toBe('application/pdf')
+    expect(content.subarray(0, 5).toString()).toBe('%PDF-')
+  })
+
+  it(`asserts that a bad request is returned when the format is not supported`, async () => {
+    const res = await fetch(`http://manager:8080/render?url=http://nginx/static.html&format=gif`)
 
     expect(res.status).toBe(400)
   })

@@ -1,24 +1,5 @@
-import { v4 as uuidv4 } from 'uuid'
+import { randomUUID } from 'node:crypto'
 
-/**
- * @type RegisteredRequest = {
- *     req :: Request,
- *     res :: Response,
- *     next :: Next,
- *     queuedAt :: Integer,
- * }
- *
- * @type RequestRegistry = {
- *     has :: String -> Boolean,
- *     get :: String -> RegisteredRequest|undefined,
- *     ids :: () -> [String],
- *     add :: (Request, Response, Next) -> String,
- *     complete :: (String, String) -> _,
- *     fail :: (String, String) -> _,
- * }
- */
-
-// createRequestRegistry :: () -> RequestRegistry
 export default () => ({
   _requests: {},
 
@@ -36,7 +17,7 @@ export default () => ({
   },
 
   add: function (req, res, next) {
-    const id = uuidv4()
+    const id = randomUUID()
 
     this._requests[id] = { req, res, next, queuedAt: Date.now() }
 

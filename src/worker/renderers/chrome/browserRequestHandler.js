@@ -1,64 +1,57 @@
-import { T, anyPass, complement, cond, equals, find, ifElse, isNil, pipe, replace, tap, test } from 'ramda'
-
-// resolveRequestDomain :: Request -> String
 const resolveRequestDomain = req => req.url().match(/^(https?:\/\/)?(?<host>[^/]+)/).groups.host
 
-// isMatchingDomain :: String -> String -> Boolean
-const isMatchingDomain = input => value =>
-  test(new RegExp(`^${replace('*', '.*', value)}$`, 'i'), input)
+const isMatchingDomain = (input, value) => new RegExp(`^${value.replace('*', '.*')}$`, 'i').test(input)
 
-// isRequestDomainAuthorized :: [String] -> Request -> Boolean
-const isRequestDomainAuthorized = authorizedRequestDomains => pipe(
-  resolveRequestDomain,
-  domain => find(isMatchingDomain(domain), authorizedRequestDomains),
-  complement(isNil),
+const isRequestDomainAuthorized = (authorizedRequestDomains, req) => {
+  const domain = resolveRequestDomain(req)
+
+  return authorizedRequestDomains.some(value => isMatchingDomain(domain, value))
+}
+
+const isMatchingResourceType = (input, value) => value === '*' || value === input
+
+const isRequestResourceAuthorized = (authorizedRequestResources, req) => {
+  const resourceType = req.resourceType()
+
+  return authorizedRequestResources.some(value => isMatchingResourceType(resourceType, value))
+}
+
+const getRedirection = (redirections, req) => redirections.find(
+  ({ from }) => new RegExp(`^${from}`, 'i').test(req.url()),
 )
 
-// isMatchingResourceType :: String -> String -> Boolean
-const isMatchingResourceType = input => anyPass([
-  equals('*'),
-  equals(input),
-])
+const allowRequest = (logger, redirections, req) => {
+  const redirection = getRedirection(redirections, req)
 
-// isRequestResourceAuthorized :: [String] -> Request -> Boolean
-const isRequestResourceAuthorized = authorizedRequestResources => pipe(
-  req => req.resourceType(),
-  resourceType => find(isMatchingResourceType(resourceType), authorizedRequestResources),
-  complement(isNil),
-)
+  if (redirection == null) {
+    return req.continue()
+  }
 
-// getRedirection :: [Object] -> Request -> Object|Null
-const getRedirection = redirections => req => find(
-  ({ from }) => test(new RegExp(`^${from}`, 'i'), req.url()),
-  redirections,
-)
+  const redirectedUrl = req.url().replace(new RegExp(`^${redirection.from}`, 'i'), redirection.to)
+  logger.debug(`Redirecting "${req.url()}" to ${redirectedUrl}`)
 
-// allowRequest :: (logger, [Object]) -> Request -> _
-const allowRequest = (logger, redirections) => req => pipe(
-  getRedirection(redirections),
-  ifElse(
-    isNil,
-    () => req.continue(),
-    pipe(
-      ({ from, to }) => replace(new RegExp(`^${from}`, 'i'), to, req.url()),
-      tap(redirectedUrl => logger.debug(`Redirecting "${req.url()}" to ${redirectedUrl}`)),
-      redirectedUrl => req.continue({ url: redirectedUrl }),
-    ),
-  ),
-)(req)
+  return req.continue({ url: redirectedUrl })
+}
 
-// blockRequest :: (Logger, String) -> Request -> _
-const blockRequest = (logger, reason) => req => logger.debug(`Abort request ${req.url()} because of non authorized ${reason}.`) || req.abort()
+const blockRequest = (logger, reason, req) =>
+  logger.debug(`Abort request ${req.url()} because of non authorized ${reason}.`) || req.abort()
 
-// browserRequestHandler :: (Configuration, Logger) => Puppeteer.Request => _
-export default (configuration, logger) => cond([
-  [
-    complement(isRequestDomainAuthorized(configuration.worker.renderer.authorized_request_domains)),
-    blockRequest(logger, 'domain'),
-  ],
-  [
-    complement(isRequestResourceAuthorized(configuration.worker.renderer.authorized_request_resources)),
-    blockRequest(logger, 'resource type'),
-  ],
-  [T, allowRequest(logger, configuration.worker.renderer.redirections)],
-])
+export default (configuration, logger) => {
+  const {
+    authorized_request_domains: authorizedRequestDomains,
+    authorized_request_resources: authorizedRequestResources,
+    redirections,
+  } = configuration.worker.renderer
+
+  return req => {
+    if (!isRequestDomainAuthorized(authorizedRequestDomains, req)) {
+      return blockRequest(logger, 'domain', req)
+    }
+
+    if (!isRequestResourceAuthorized(authorizedRequestResources, req)) {
+      return blockRequest(logger, 'resource type', req)
+    }
+
+    return allowRequest(logger, redirections, req)
+  }
+}

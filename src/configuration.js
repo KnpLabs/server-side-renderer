@@ -1,26 +1,4 @@
 import { LEVEL_INFO, levels as validLogLevels } from './logger'
-import {
-  T,
-  __,
-  allPass,
-  anyPass,
-  both,
-  complement,
-  compose,
-  equals,
-  filter,
-  includes,
-  isEmpty,
-  isNil,
-  join,
-  map,
-  path,
-  pipe,
-  reduce,
-  split,
-  trim,
-  unless,
-} from 'ramda'
 
 const DEFAULT_WORKER_RENDERER_CHROME_OPTIONS = [
   '--disable-dev-shm-usage',
@@ -35,65 +13,41 @@ const DEFAULT_WORKER_RENDERER_CHROME_OPTIONS = [
 const DEFAULT_WORKER_RENDERER_CHROME_PAGE_LOAD_WAIT_UNTIL = 'networkidle0'
 const VALID_CHROME_PAGE_LOAD_WAIT_UNTIL_VALUES = ['load', 'domcontentloaded', 'networkidle0', 'networkidle2']
 
-// isDefined :: Mixed -> Boolean
-const isDefined = both(complement(isNil), complement(isEmpty))
+const isDefined = value => value != null && value !== ''
 
-// isLogConfigurationValid :: Configuration -> Boolean
-const isLogConfigurationValid = compose(includes(__, validLogLevels), path(['log', 'level']))
+const isLogConfigurationValid = configuration => validLogLevels.includes(configuration.log.level)
 
-// isQueueConfigurationValid :: Configuration -> Boolean
-const isQueueConfigurationValid = compose(isDefined, path(['queue', 'redis_dsn']))
+const isQueueConfigurationValid = configuration => isDefined(configuration.queue.redis_dsn)
 
-// isManagerConfigurationValid :: Configuration -> Boolean
-const isManagerConfigurationValid = T
+const isWorkerConfigurationValid = configuration => configuration.worker.renderer.redirections
+  .every(({ from, to }) => isDefined(from) && isDefined(to))
 
-// isWorkerConfigurationValid :: Configuration -> Boolean
-const isWorkerConfigurationValid = pipe(
-  path(['worker', 'renderer', 'redirections']),
-  reduce(
-    (acc, { from, to }) => unless(
-      equals(false),
-      allPass([
-        () => isDefined(from),
-        () => isDefined(to),
-      ]),
-    )(acc),
-    true,
-  ),
+const isPageLoadWaitUntilValid = configuration => VALID_CHROME_PAGE_LOAD_WAIT_UNTIL_VALUES.includes(
+  configuration.worker.renderer.chrome.page_load_wait_until,
 )
 
-// isPageLoadWaitUntilValid :: Configuration -> Boolean
-const isPageLoadWaitUntilValid = compose(
-  includes(__, VALID_CHROME_PAGE_LOAD_WAIT_UNTIL_VALUES),
-  path(['worker', 'renderer', 'chrome', 'page_load_wait_until']),
-)
+const validate = configuration => isLogConfigurationValid(configuration)
+  && isQueueConfigurationValid(configuration)
+  && isWorkerConfigurationValid(configuration)
+  && isPageLoadWaitUntilValid(configuration)
 
-// validate :: Configuration -> Boolean
-const validate = allPass([
-  isLogConfigurationValid,
-  isQueueConfigurationValid,
-  isManagerConfigurationValid,
-  isWorkerConfigurationValid,
-  isPageLoadWaitUntilValid,
-])
+const stringToArray = (separator, value) => value
+  .split(separator)
+  .map(item => item.trim())
+  .filter(item => item !== '')
 
-// stringToArray :: String -> String -> [String]
-const stringToArray = separator => pipe(
-  split(separator),
-  map(trim),
-  filter(complement(anyPass([isNil, isEmpty]))),
-)
+const commaSeparatedStringToArray = value => stringToArray(',', value)
 
-// commaSeparatedStringToArray :: String -> [String]
-const commaSeparatedStringToArray = stringToArray(',')
+const pipeSeparatedStringToArray = value => stringToArray('|', value)
 
-// pipeSeparatedStringToArray :: String -> [String]
-const pipeSeparatedStringToArray = stringToArray('|')
-
-// generate :: _ -> Configuration
 const generate = () => ({
   log: {
     level: process.env.LOG_LEVEL ?? LEVEL_INFO,
+  },
+  health: {
+    http_server: {
+      port: Number(process.env.HEALTH_HTTP_SERVER_PORT ?? 8081),
+    },
   },
   queue: {
     redis_dsn: process.env.QUEUE_REDIS_DSN,
@@ -119,15 +73,13 @@ const generate = () => ({
       authorized_request_resources: commaSeparatedStringToArray(
         process.env.WORKER_RENDERER_AUTHORIZED_REQUEST_RESOURCES ?? '*',
       ),
-      redirections: pipe(
-        commaSeparatedStringToArray,
-        map(pipeSeparatedStringToArray),
-        map(([from, to]) => ({ from, to })),
-      )(process.env.WORKER_RENDERER_REDIRECTIONS ?? ''),
+      redirections: commaSeparatedStringToArray(process.env.WORKER_RENDERER_REDIRECTIONS ?? '')
+        .map(pipeSeparatedStringToArray)
+        .map(([from, to]) => ({ from, to })),
       chrome: {
         options: commaSeparatedStringToArray(
           process.env.WORKER_RENDERER_CHROME_OPTIONS
-          ?? join(',', DEFAULT_WORKER_RENDERER_CHROME_OPTIONS),
+          ?? DEFAULT_WORKER_RENDERER_CHROME_OPTIONS.join(','),
         ),
         page_load_wait_until: process.env.WORKER_RENDERER_CHROME_PAGE_LOAD_WAIT_UNTIL
           ?? DEFAULT_WORKER_RENDERER_CHROME_PAGE_LOAD_WAIT_UNTIL,
@@ -136,8 +88,12 @@ const generate = () => ({
   },
 })
 
-// createConfiguration :: _ -> Configuration
-export default pipe(
-  generate,
-  unless(validate, () => { throw new Error('Invalid configuration.') }),
-)
+export default () => {
+  const configuration = generate()
+
+  if (!validate(configuration)) {
+    throw new Error('Invalid configuration.')
+  }
+
+  return configuration
+}
