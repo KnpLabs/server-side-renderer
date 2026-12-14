@@ -1,4 +1,4 @@
-FROM node:26.14.0-slim AS base
+FROM node:26.15.0-slim AS base
 
 # Install fonts to support major charsets (Chinese, Japanese, Arabic, Hebrew, Thai and a few others),
 # unzip for Puppeteer to extract Chrome, and dumb-init as PID 1
