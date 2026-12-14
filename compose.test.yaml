@@ -51,7 +51,7 @@ services:
     image: redis:8.12.2
 
   nginx:
-    image: nginx:1.31.10
+    image: nginx:1.31.11
     volumes:
       - ./fixtures/nginx/html:/usr/share/nginx/html:ro
       - ./fixtures/nginx/templates:/etc/nginx/templates:ro
