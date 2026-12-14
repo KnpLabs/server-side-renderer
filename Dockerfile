@@ -69,6 +69,10 @@ FROM base AS prod
 
 ENV NODE_ENV=production
 
+# npm is only needed to install the dependencies: removing it drops its own
+# bundled dependencies (tar, glob, minimatch...) from the image.
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
+
 COPY --chown=1000:1000 scripts/ scripts/
 COPY --from=build --chown=1000:1000 /app/build/ build/
 
@@ -79,4 +83,4 @@ USER 1000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
   CMD ["node", "build/healthcheck.js"]
 
-CMD ["npm", "start"]
+CMD ["node", "build/index.js"]
