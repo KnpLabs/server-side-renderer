@@ -11,7 +11,7 @@
     "tree-kill": "^1.2.2"
   },
   "devDependencies": {
-    "@babel/cli": "^8.1.5",
+    "@babel/cli": "^8.1.7",
     "@babel/core": "^8.1.7",
     "@babel/node": "^8.1.5",
     "@babel/preset-env": "^8.1.5",
