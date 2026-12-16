@@ -316,7 +316,8 @@ It's up to you to edit these env vars according to your local environment.
 $ make dev
 ```
 
-This command will build and start the docker containers and update dependencies.
+This command will build the docker images, install the dependencies and start
+the containers.
 
 ### Run tests
 
@@ -330,7 +331,7 @@ This command will run unit and end to end tests.
 
 | Command              | Description                                                                          |
 | -------------------- | -------------------------------------------------------------------------------------|
-| `dev`                | Builds and starts the stack (Combination of `cp-env`, `start`, `install-deps`)       |
+| `dev`                | Builds and starts the stack (Combination of `cp-env`, `install-deps`, `start`)       |
 | `cp-env`             | Copies the `.env.dist` file into `.env` if it does not exist                         |
 | `start`              | Starts the Docker Compose stack                                                      |
 | `stop`               | Stops the Docker Compose stack                                                       |

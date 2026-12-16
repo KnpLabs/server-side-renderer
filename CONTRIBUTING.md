@@ -63,7 +63,7 @@ git clone git@github.com:USERNAME/server-side-renderer.git
 git checkout -b BRANCH_NAME master
 ```
 4. Code!!!
-5. Add/Update tests (if needed)
+5. Add/Update tests (if needed, see [Test policy](#test-policy))
 6. Update documentation (if needed)
 7. Run the tests and make sure that they are passing
 ```
@@ -76,3 +76,24 @@ make fix-js
 9. Squash your commits
 10. Rebase your branch on master and fix merge conflicts
 11. Open the pull request
+
+## Test policy
+
+Both suites run with Jest, through `make test` locally and on every pull
+request in the CI.
+
+| Level      | Where                                     | What it covers |
+| ---------- | ----------------------------------------- | -------------- |
+| Unit       | `*.test.js`, next to the file they test   | The logic of one module: configuration parsing, job handling, error cases, request filtering... BullMQ and Puppeteer are mocked, so these tests need neither Redis nor Chrome. |
+| End to end | `src/e2e.test.js`                         | What a client of the service sees: HTTP statuses, content types and rendered pages, plus the clean-up of orphan jobs in Redis. The requests go through a real manager, worker, Redis and Chrome, and render the pages of `fixtures/nginx/html`. The services are described in `compose.test.yaml`. |
+
+When changing the code:
+
+- a new module or a new branch in the logic comes with unit tests;
+- a new endpoint, query parameter, output format or response status comes with
+  an end to end test, and unit tests for its error cases;
+- a bug fix comes with a test that fails without the fix, at the lowest level
+  able to reproduce it.
+
+There is no integration level in between: what depends on the real behaviour of
+Redis or Chrome is tested end to end.
