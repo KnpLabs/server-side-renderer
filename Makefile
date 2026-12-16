@@ -3,8 +3,9 @@ FORCE_PUSH_OVERRIDE ?= 0
 IMAGE_NAME = knplabs/server-side-renderer
 
 .PHONY: dev
-dev: cp-env start
+dev: cp-env
 	$(MAKE) install-deps
+	$(MAKE) start
 
 .PHONY: start
 start:
@@ -39,13 +40,13 @@ push-latest: .validate-tag
 .PHONY: cp-env
 cp-env:
 ifeq ($(STAGE),dev)
-	cp -n .env.dist .env
+	test -f .env || cp .env.dist .env
 endif
 
 .PHONY: install-deps
 install-deps:
 ifeq ($(STAGE),dev)
-	docker compose -f compose.dev.yaml run --rm manager npm ci
+	docker compose -f compose.dev.yaml run --build --rm manager npm ci
 else
 	@echo "You can't install app dependencies on non-dev environments.\n"
 	@exit 1
