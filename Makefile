@@ -26,7 +26,7 @@ endif
 
 .PHONY: build
 build: .validate-tag
-	docker build -t ${IMAGE_NAME}:${IMAGE_TAG} .
+	docker build --provenance=false -t ${IMAGE_NAME}:${IMAGE_TAG} .
 
 .PHONY: push
 push: .validate-tag .block-image-override
