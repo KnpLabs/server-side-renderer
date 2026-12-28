@@ -4,7 +4,7 @@
   "main": "index.js",
   "license": "MIT",
   "dependencies": {
-    "bullmq": "^6.7.14",
+    "bullmq": "^6.9.0",
     "express": "^5.3.0",
     "ioredis": "^6.2.0",
     "puppeteer": "^26.3.0",
